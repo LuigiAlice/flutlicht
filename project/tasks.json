@@ -129,7 +129,7 @@
       "title": "Veröffentlichung vorbereiten",
       "status": "planned",
       "execution": "human",
-      "progress": "Statischer Build und lokales Wiederherstellungspaket sind vorbereitet. Öffentlicher Link und Hostingfreigabe fehlen.",
+      "progress": "GitHub Pages ist veröffentlicht und bestand den Chrome-Smoke-Test. Das lokale Release wurde wiederhergestellt. Eine Rückkehr auf dem Hosting ist noch nicht erprobt.",
       "dependsOn": [
         "T08",
         "T09"

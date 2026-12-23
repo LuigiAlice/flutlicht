@@ -150,7 +150,7 @@ try {
   await client.click('#pause-button'); await client.click('#state-actions .secondary-button');
   assert.equal(await client.evaluate<string>("document.querySelector('#start-button span').textContent"), 'Pokal fortsetzen');
   const completed = await client.evaluate<number>(`(async () => {
-    const { Match } = await import('/src/simulation.js');
+    const { Match } = await import(new URL('src/simulation.js', document.baseURI).href);
     let finished = 0;
     for (const size of [3, 3, 3, 3, 3, 5, 7, 11]) {
       const match = new Match({ size, difficulty: size === 7 ? 'hard' : 'normal' });

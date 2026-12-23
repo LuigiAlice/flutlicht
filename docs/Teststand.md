@@ -9,6 +9,7 @@
 - `npm run budget` meldete rund 0,23 MB gzip für 14 Dateien. Die Summe setzt serverseitige Kompression voraus.
 - `npm run release:verify` stellte das lokale Archiv wieder her und erzeugte eine identische Webfassung.
 - Chrome erkannte die M4-Hardwaregrafik. Ein kurzer Diagnoseprobelauf erzeugte einen ausdrücklich unvollständigen Bericht. Der anschließende Dauerlastlauf wurde auf Wunsch übersprungen.
+- Die veröffentlichte [GitHub-Pages-Fassung](https://luigialice.github.io/flutlicht/) bestand den Chrome-Smoke-Test in einem frischen Profil. Geprüft wurden Steuerung, Taktik, Wechsel, Pokal und acht simulierte Partien.
 
 ## Offene Abnahmen
 
@@ -16,7 +17,7 @@
 - Drei neue Testpersonen spielen ohne Erklärung. Beobachtungen zu Steuerung, Lesbarkeit und Spielabschluss dokumentieren.
 - Flügelspiel, Standards, Karten, Wechsel und Formationsverhalten im vollständigen Spiel beurteilen.
 - 20-Minuten-Lasttests für 3, 7 und 11 Spieler pro Team in Chrome und Safari auf dem Referenzgerät. Bildzeiten und Gerätezustand dokumentieren. Eine vollständige Messung auf dem MacBook Air M4 liegt noch nicht vor.
-- Öffentlichen Link und Wiederherstellung auf dem gewählten Hosting prüfen. Die lokale Releaseprüfung ist unter [Release](Release.md) beschrieben.
+- Eine Rückkehr zu einer früheren Fassung auf dem Hosting wurde noch nicht erprobt. Die lokale Releaseprüfung ist unter [Release](Release.md) beschrieben.
 
 ## Geführter Dauerlasttest
 

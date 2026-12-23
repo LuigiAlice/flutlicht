@@ -20,6 +20,4 @@ Den Inhalt von `site/` auf einen statischen Webserver laden. JavaScript-Module m
 
 ## Rückkehr zu einer früheren Fassung
 
-Das gewünschte Archiv und seine Prüfsumme getrennt sichern. Nach Prüfung des Archivs den Inhalt von `site/` erneut bereitstellen. Für den Quellstand `source/` wiederherstellen, darin `npm ci` ausführen und anschließend `npm run verify` starten. Archive und Prüfsummen zusätzlich außerhalb des Entwicklungsgeräts sichern. Prüfsummen erkennen Änderungen, bestätigen jedoch keine Herausgeberidentität.
-
-Das lokale Archiv und seine Prüfsumme zusätzlich außerhalb des Entwicklungsgeräts sichern.
+Das gewünschte Archiv und seine Prüfsumme getrennt außerhalb des Entwicklungsgeräts sichern. Nach Prüfung des Archivs den Inhalt von `site/` erneut bereitstellen. Für den Quellstand `source/` wiederherstellen, darin `npm ci` ausführen und anschließend `npm run verify` starten. Prüfsummen erkennen Änderungen, bestätigen jedoch keine Herausgeberidentität.
