@@ -406,7 +406,7 @@ panel.innerHTML = `
     <div class="select-row"><label>Ballbesitz</label><strong id="live-possession">—</strong></div>
     <div class="select-row"><label>Schüsse</label><strong id="live-shots">0</strong></div>
     <div class="select-row"><label>Erfolgreiche Pässe</label><strong id="live-passes">0 / 0</strong></div>
-    <p class="live-hint">Pass und Schuss halten, um die Stärke zu ändern. <kbd id="switch-hint">Q</kbd> startet einen Lauf oder wechselt den Spieler.</p>
+    <p class="live-hint">Der Spielerwechsel erfolgt automatisch. <kbd id="switch-hint">Q</kbd> wechselt manuell oder startet bei Ballbesitz einen Lauf.</p>
     <button type="button" id="training-reset" class="secondary-button hidden">Ball zurücksetzen</button>
     <button type="button" id="panel-pause" class="primary-button">Spiel pausieren</button>
   </div>`;

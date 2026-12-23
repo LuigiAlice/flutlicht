@@ -31,3 +31,7 @@ Die Simulation berechnet die Positionen einer Mannschaft gemeinsam. Spielweise, 
 ## D08 · Lokale Wiederherstellung
 
 Das Releasepaket enthält Webfassung, Quellprojekt und SHA-256-Prüfsummen. Eine lokale Prüfung stellt die Quelle in einem temporären Verzeichnis wieder her und vergleicht den neuen Build mit der Webfassung. Veröffentlichung und externe Sicherung bleiben eigenständige Schritte.
+
+## D09 · Automatische Spielerwahl
+
+Bei eigenem Ballbesitz übernimmt die Steuerung den Ballführer. Bei einem Pass bleibt der Empfänger ausgewählt. Bei gegnerischem Besitz oder einem freien Ball bewertet die Simulation die voraussichtliche Erreichbarkeit. Kurze Haltezeiten begrenzen schnelle Wechsel. Die Wechseltaste bleibt ohne eigenen Ballbesitz für die manuelle Auswahl verfügbar.

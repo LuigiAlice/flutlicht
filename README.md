@@ -32,7 +32,7 @@ Die Belegung orientiert sich am Tastaturmodus von FIFA/EA SPORTS FC. Eine vollst
 
 Im Menü lässt sich die Spielweise wählen. Während einer Pause kannst du sie ändern. Im Großfeld können bis zu drei Wechsel für die nächste Unterbrechung vorgemerkt werden. Standards zeigen die passende Aktion direkt im Spielfeld an.
 
-Mit Q startet bei eigenem Ballbesitz ein Mitspieler. Q zusammen mit S lässt den Passgeber nachlaufen. Ohne eigenen Ballbesitz wechselst du mit Q den Spieler.
+Die Steuerung wechselt automatisch zum eigenen Ballführer, zum Passempfänger oder zum geeigneten Verteidiger. Der Marker zeigt die gesteuerte Figur. Ohne eigenen Ballbesitz kannst du mit Q auch manuell wechseln. Bei eigenem Ballbesitz startet Q einen Mitspieler. Q zusammen mit S lässt den Passgeber nachlaufen.
 
 Die Stadionansicht nutzt die Fensterbreite. Über die Vollbildtaste oben rechts lässt sie sich auf den gesamten Bildschirm erweitern. Mit Esc lässt sich der Vollbildmodus verlassen.
 

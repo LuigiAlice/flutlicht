@@ -11,6 +11,10 @@
 - Chrome erkannte die M4-Hardwaregrafik. Ein kurzer Diagnoseprobelauf erzeugte einen ausdrücklich unvollständigen Bericht. Der anschließende Dauerlastlauf wurde auf Wunsch übersprungen.
 - Die veröffentlichte [GitHub-Pages-Fassung](https://luigialice.github.io/flutlicht/) bestand den Chrome-Smoke-Test in einem frischen Profil. Geprüft wurden Steuerung, Taktik, Wechsel, Pokal und acht simulierte Partien.
 
+## Automatische Spielerwahl
+
+Sechs zusätzliche Tests prüfen Ballbesitz, Verteidigerwahl, Ballbahn, manuellen Wechsel, abgefangene Pässe und ausgeschlossene Spieler. `npm run verify` mit 39 Tests und `npm run test:browser` mit Chrome bestanden. Das Spielgefühl der automatischen Wechsel wurde noch nicht manuell abgenommen.
+
 ## Offene Abnahmen
 
 - Zehn gespielte Angriffe je Browser sowie fünf vollständige gespielte Kleinfeldpartien je Browser. Kamera, Torwartreaktionen und freie Abpraller im Spiel beurteilen.

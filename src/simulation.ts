@@ -77,6 +77,10 @@ export class Match {
   addedTime = 0;
   private tacticCache = new Map<number, { key: string; targets: Map<number, TacticalTarget> }>();
   private forwardRuns = new Map<number, ForwardRun>();
+  private selectionChangedAt = -Infinity;
+  private manualSwitchUntil = -Infinity;
+  private manualSwitchOwner: number | null = null;
+  private selectionBallOwner: number | null = null;
   pendingSubstitutions: [number[], number[]] = [[], []];
   previousPlayers = new Map<number, { x: number; z: number; angle: number }>();
   previousBall = { x: 0, z: 0, y: BALL_RADIUS };
@@ -127,6 +131,8 @@ export class Match {
     this.tackleProtection = 0.2;
     this.heldRestart = null;
     this.restartSpot = null; this.restartWall.clear();
+    this.selectionChangedAt = this.elapsed;
+    this.manualSwitchUntil = -Infinity; this.manualSwitchOwner = null; this.selectionBallOwner = null;
     if (this.mode === 'training') {
       const p = this.players[0];
       Object.assign(p, { x: -this.field.length * 0.28, z: 0, vx: 0, vz: 0, angle: 0, touchCooldown: 0, pose: 'idle', poseTime: 0 });
@@ -191,6 +197,7 @@ export class Match {
     this.keeperRush = Math.max(0, this.keeperRush - dt);
     this.tackleProtection = Math.max(0, this.tackleProtection - dt);
     for (const [id, run] of this.forwardRuns) if (run.until <= this.elapsed || !this.player(id) || this.ball.owner === id) this.forwardRuns.delete(id);
+    this.updateControlledPlayer();
     for (const action of input.actions || []) this.handleAction(action, input);
     if (this.phase !== 'playing') return;
     for (const p of this.active()) {
@@ -213,9 +220,6 @@ export class Match {
     this.updateBall(dt);
     if (this.phase !== 'playing') return;
     this.contacts();
-    if (this.mode !== 'training' && this.ball.owner === null && this.ball.lastTouch !== null) {
-      // The selected player remains under control after a loss.
-    }
   }
   movePlayer(p: Player, intent: Intent, dt: number): void {
     if (p.pose === 'slide' && p.poseTime > 0.12) {
@@ -426,7 +430,7 @@ export class Match {
     const lift = lob ? 3.8 + charge * 1.7 : cross ? 3.8 : through && Number(this.options.size) >= 5 ? 2 : 0.12;
     this.kickBall(p, dx, dz, 6 + charge * 9 + (through ? 2 : 0), lift, 'pass');
     this.pendingPass = { from: p.id, team: p.team, target: target.id, offside, offsidePlayers };
-    if (p.team === 0 && p.id === this.controlled) this.controlled = target.id;
+    if (p.team === 0 && p.id === this.controlled) this.selectPlayer(target.id);
   }
   kickBall(p: Player, dx: number, dz: number, speed: number, vy: number, type: 'pass' | 'shoot'): void {
     let [x, z] = unit(dx, dz, this.direction(p.team), 0);
@@ -465,6 +469,7 @@ export class Match {
     }
     if (facing < -0.55) return;
     this.ball.owner = p.id; this.ball.lastTouch = p.id; this.ball.vx = p.vx * 0.5; this.ball.vz = p.vz * 0.5; this.ball.spin = 0;
+    if (p.team === 0 && this.controlled >= 0) this.selectPlayer(p.id, true);
     this.tackleProtection = 0.35;
     this.heldRestart = null;
     this.pendingPass = null; p.touchCooldown = 0; this.emit('tackle', { team: p.team });
@@ -481,13 +486,72 @@ export class Match {
     this.queueRestart(inBox ? 'penalty' : 'freeKick', victim.team,
       inBox ? this.direction(victim.team) * (this.field.length / 2 - 11) : victim.x, inBox ? 0 : victim.z);
   }
+  private selectPlayer(id: number, announce = false): void {
+    if (this.controlled === id) return;
+    this.controlled = id; this.selectionChangedAt = this.elapsed;
+    if (announce) this.emit('switch');
+  }
+  private selectionCandidates(): Player[] {
+    const active = this.active(0), outfield = active.filter(p => !p.keeper);
+    return outfield.length ? outfield : active;
+  }
+  // Estimate when a player can reach the ball or the goal side of its carrier.
+  private interceptionScore(p: Player): number {
+    const b = this.ball, owner = this.player(b.owner);
+    const speed = 4.9 * 1.48 * (0.88 + 0.12 * p.stamina);
+    const ballSpeed = length(b.vx, b.vz), friction = b.y > BALL_RADIUS + 0.01 ? 0.16 : 2.5;
+    const initialDistance = distance(p, owner || b);
+    let remaining = 0;
+    for (let i = 0; i <= 12; i++) {
+      const t = i * 0.1;
+      const travelTime = ballSpeed > 0 ? Math.min(t, ballSpeed / friction) : 0;
+      const travel = ballSpeed * travelTime - 0.5 * friction * travelTime * travelTime;
+      const tx = owner ? owner.x + owner.vx * Math.min(t, 0.55) - this.direction(0) * 0.55
+        : b.x + (ballSpeed ? b.vx / ballSpeed * travel : 0);
+      const tz = owner ? owner.z + owner.vz * Math.min(t, 0.55) : b.z + (ballSpeed ? b.vz / ballSpeed * travel : 0);
+      const px = p.x + p.vx * Math.min(t, 0.22) * 0.65, pz = p.z + p.vz * Math.min(t, 0.22) * 0.65;
+      const reach = 0.85 + speed * Math.max(0, t - 0.15);
+      const gap = length(px - clamp(tx, -this.field.length / 2, this.field.length / 2),
+        pz - clamp(tz, -this.field.width / 2, this.field.width / 2)) - reach;
+      const height = owner ? BALL_RADIUS : Math.max(BALL_RADIUS, b.y + b.vy * t - 4.905 * t * t);
+      if (gap <= 0 && height <= 1.75) return t + initialDistance * 0.008;
+      remaining = Math.max(0, gap);
+    }
+    return 1.2 + remaining / speed + initialDistance * 0.008;
+  }
+  private rankedCandidates(exclude?: number): Player[] {
+    return this.selectionCandidates().filter(p => p.id !== exclude)
+      .map(p => ({ p, score: this.interceptionScore(p) }))
+      .sort((a, b) => a.score - b.score || a.p.id - b.p.id).map(entry => entry.p);
+  }
+  updateControlledPlayer(): void {
+    // A negative ID leaves both teams to the AI for diagnostics and simulations.
+    if (this.controlled < 0 || this.mode === 'training' || this.heldRestart) return;
+    const owner = this.player(this.ball.owner), ownerChanged = this.selectionBallOwner !== this.ball.owner;
+    this.selectionBallOwner = this.ball.owner;
+    if (owner?.team === 0) {
+      this.selectPlayer(owner.id, true);
+      this.manualSwitchUntil = -Infinity;
+      return;
+    }
+    if (this.elapsed < this.manualSwitchUntil && this.manualSwitchOwner === this.ball.owner && this.player(this.controlled)) return;
+    const receiver = this.pendingPass?.team === 0 ? this.player(this.pendingPass.target) : undefined;
+    if (receiver && !receiver.keeper) { this.selectPlayer(receiver.id, true); return; }
+    const best = this.rankedCandidates()[0], current = this.player(this.controlled);
+    if (!best || best.id === this.controlled) return;
+    if (!current || !ownerChanged && this.elapsed - this.selectionChangedAt < 0.3) {
+      if (!current) this.selectPlayer(best.id, true);
+      return;
+    }
+    if (ownerChanged || current.keeper || this.interceptionScore(best) + 0.18 < this.interceptionScore(current)) {
+      this.selectPlayer(best.id, true);
+    }
+  }
   switchPlayer(): void {
-    const candidates = this.active(0).filter(p => !p.keeper && p.id !== this.controlled);
-    const ranked = candidates.sort((a, b) => {
-      const target = this.player(this.ball.owner) || this.ball;
-      return distance(a, target) - distance(b, target);
-    });
-    if (ranked[0]) { this.controlled = ranked[0].id; this.emit('switch'); }
+    const next = this.rankedCandidates(this.controlled)[0];
+    if (!next) return;
+    this.selectPlayer(next.id, true);
+    this.manualSwitchUntil = this.elapsed + 0.9; this.manualSwitchOwner = this.ball.owner;
   }
   updateBall(dt: number): void {
     const b = this.ball, owner = this.player(b.owner);
@@ -627,10 +691,11 @@ export class Match {
     p.touchCooldown = 0.13; p.hold = 0; p.decision = 0.55;
     if (p.keeper) { this.setPose(p, 'save'); this.emit('save', { team: p.team }); }
     else if (previous !== p.id) { this.setPose(p, 'receive'); this.emit('touch', { team: p.team }); }
-    if (p.team === 0 && previous !== null && this.player(previous)?.team === 0 && this.controlled === previous) this.controlled = p.id;
+    if (p.team === 0 && this.controlled >= 0) this.selectPlayer(p.id, true);
   }
   queueRestart(type: Exclude<RestartType, 'training'>, team: number, x: number, z: number): void {
     this.phase = 'restart'; this.phaseTimer = 1.1;
+    this.manualSwitchUntil = -Infinity; this.selectionBallOwner = null;
     this.forwardRuns.clear();
     this.restart = { type, team, x, z }; this.pendingPass = null;
     this.heldRestart = null; this.restartSpot = null; this.restartWall.clear();
@@ -705,7 +770,7 @@ export class Match {
       }
     }
     for (const q of this.active()) this.enforceRestartPosition(q);
-    if (r.team === 0) this.controlled = p.id;
+    if (r.team === 0) this.selectPlayer(p.id);
     if (r.type === 'penalty') this.emit('penalty', { team: r.team });
     this.capture();
   }
@@ -737,7 +802,7 @@ export class Match {
       shirtNumber: 12 + this.substitutions[team], vx: 0, vz: 0, stamina: 1, cards: 0, substituted: false,
       touchCooldown: 0.2, tackleCooldown: 0, decision: 0.6, hold: 0, pose: 'idle', poseTime: 0 };
     p.substituted = true; this.players.push(replacement); this.substitutions[team]++;
-    if (this.controlled === p.id) this.controlled = replacement.id;
+    if (this.controlled === p.id) this.selectPlayer(replacement.id);
     if (this.ball.owner === p.id) this.ball.owner = replacement.id;
     if (this.pendingPass && (this.pendingPass.from === p.id || this.pendingPass.target === p.id)) this.pendingPass = null;
     this.tacticCache.clear(); this.emit('substitution', { team }); return true;
