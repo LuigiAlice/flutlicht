@@ -1,0 +1,21 @@
+name: Flutlicht prüfen
+on:
+  push:
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run verify
+      - name: Chrome-Smoke-Test
+        run: npm run test:browser
+        env:
+          CHROME_PATH: google-chrome
+          SMOKE_BUILD: '1'

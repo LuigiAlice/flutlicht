@@ -1,0 +1,22 @@
+name: Projektaufgabe
+description: Eine Aufgabe mit überprüfbarer Abnahme erfassen
+title: "[Aufgabe] "
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: Ziel
+      description: Welche Spielsituation oder Funktion soll sich ändern?
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Abnahmekriterien
+      description: Welche Ergebnisse lassen sich prüfen?
+    validations:
+      required: true
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: Abhängigkeiten und Hinweise

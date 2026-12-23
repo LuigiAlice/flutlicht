@@ -1,0 +1,144 @@
+import { keyLabel } from './data.js';
+import type { Action, ActionName, Input, Settings } from './contracts.js';
+
+const actionKeys = (settings: Settings): ActionName[] => Object.keys(settings.keys) as ActionName[];
+
+export class Controls {
+  settings: Settings;
+  onPause: () => void;
+  keys = new Set<string>();
+  actions: Action[] = [];
+  held = new Map<ActionName, number>();
+  padPrev: boolean[] = [];
+  enabled = false;
+  sprintLatch = false;
+  private oneTwo = false;
+  capture: ((code: string) => void) | null = null;
+  constructor(settings: Settings, onPause: () => void) {
+    this.settings = settings; this.onPause = onPause;
+    this.keys = new Set(); this.actions = []; this.held = new Map(); this.padPrev = [];
+    this.enabled = false; this.sprintLatch = false; this.capture = null;
+    window.addEventListener('keydown', e => this.keydown(e));
+    window.addEventListener('keyup', e => this.keyup(e));
+    window.addEventListener('blur', () => this.clear());
+    document.addEventListener('visibilitychange', () => { if (document.hidden) this.clear(); });
+  }
+  clear(): void { this.keys.clear(); this.held.clear(); this.actions.length = 0; this.padPrev = []; this.sprintLatch = false; this.oneTwo = false; }
+  setEnabled(value: boolean): void { this.enabled = value; this.clear(); }
+  listenForKey(callback: (code: string) => void): void { this.clear(); this.capture = callback; }
+  cancelCapture() { this.capture = null; }
+  keydown(e: KeyboardEvent): void {
+    if (this.capture) {
+      e.preventDefault(); e.stopPropagation();
+      if (e.repeat) return;
+      const cb = this.capture; this.capture = null; cb(e.code); return;
+    }
+    const keys = this.settings.keys;
+    const action = actionKeys(this.settings).find(k => keys[k] === e.code || k === 'sprint' && /^Shift/.test(keys[k]) && /^Shift/.test(e.code));
+    if (!action || !this.enabled) return;
+    e.preventDefault();
+    if (e.repeat || this.keys.has(e.code)) return;
+    this.keys.add(e.code); this.press(action);
+  }
+  keyup(e: KeyboardEvent): void {
+    const action = actionKeys(this.settings).find(k => this.settings.keys[k] === e.code || k === 'sprint' && /^Shift/.test(this.settings.keys[k]) && /^Shift/.test(e.code));
+    this.keys.delete(e.code);
+    if (action) this.release(action);
+  }
+  press(action: ActionName): void {
+    if (action === 'pause') { this.onPause(); return; }
+    if (action === 'switch') {
+      this.held.set(action, performance.now()); this.actions.push({ type: 'switch' }); return;
+    }
+    if (action === 'sprint') { if (this.settings.sprintToggle) this.sprintLatch = !this.sprintLatch; return; }
+    if (['pass', 'shoot', 'through', 'lob'].includes(action) && !this.held.has(action)) {
+      if (action === 'pass') this.oneTwo = this.held.has('switch');
+      this.held.set(action, performance.now());
+    }
+  }
+  release(action: ActionName): void {
+    if (!this.held.has(action)) return;
+    if (action === 'switch') { this.held.delete(action); return; }
+    const charge = Math.min(1, Math.max(0.13, (performance.now() - (this.held.get(action) ?? 0)) / 900));
+    this.held.delete(action);
+    if (this.enabled && (action === 'pass' || action === 'shoot' || action === 'through' || action === 'lob')) {
+      this.actions.push({ type: action, charge, oneTwo: action === 'pass' && (this.oneTwo || this.held.has('switch')) });
+    }
+    if (action === 'pass') this.oneTwo = false;
+  }
+  pollPad(): [number, number, boolean] {
+    const pad = Array.from(navigator.getGamepads?.() || []).find(Boolean);
+    if (!pad) { if (this.padPrev.length) { this.padPrev = []; this.held.clear(); } return [0, 0, false]; }
+    const map: Record<number, ActionName> = { 0: 'pass', 1: 'shoot', 2: 'lob', 3: 'through', 4: 'switch', 9: 'pause' };
+    for (const [index, action] of Object.entries(map)) {
+      const i = Number(index), down = !!pad.buttons[i]?.pressed;
+      if (down && !this.padPrev[i]) this.press(action);
+      if (!down && this.padPrev[i]) this.release(action);
+      this.padPrev[i] = down;
+    }
+    const dead = (n: number): number => Math.abs(n || 0) > 0.18 ? n : 0;
+    return [dead(pad.axes[0]), dead(pad.axes[1]), !!pad.buttons[7]?.pressed];
+  }
+  sample(): Input {
+    if (!this.enabled) return {};
+    const keys = this.settings.keys, down = (action: ActionName): boolean => this.keys.has(keys[action]) || action === 'sprint' && [...this.keys].some(k => /^Shift/.test(k)) && /^Shift/.test(keys.sprint);
+    const [px, pz, ps] = this.pollPad();
+    const x = Number(down('right')) - Number(down('left')) + px;
+    const z = Number(down('down')) - Number(down('up')) + pz;
+    return { moveX: Math.max(-1, Math.min(1, x)), moveZ: Math.max(-1, Math.min(1, z)),
+      sprint: (this.settings.sprintToggle ? this.sprintLatch : down('sprint')) || ps,
+      contain: this.held.has('pass'), actions: this.actions.splice(0) };
+  }
+  get charge(): { action: ActionName; value: number } | null {
+    for (const action of ['shoot', 'pass', 'through', 'lob'] as const) if (this.held.has(action)) {
+      return { action, value: Math.min(1, (performance.now() - (this.held.get(action) ?? 0)) / 900) };
+    }
+    return null;
+  }
+  label(action: ActionName): string { return keyLabel(this.settings.keys[action]); }
+}
+
+export class GameAudio {
+  settings: Settings;
+  context: AudioContext | null = null;
+  crowd: AudioBufferSourceNode | null = null;
+  crowdGain: GainNode | null = null;
+  constructor(settings: Settings) { this.settings = settings; }
+  unlock(): void {
+    if (!this.settings.sound) return;
+    try {
+      if (!this.context) {
+        this.context = new AudioContext();
+        const c = this.context, buffer = c.createBuffer(1, c.sampleRate * 2, c.sampleRate);
+        const data = buffer.getChannelData(0);
+        let last = 0;
+        for (let i = 0; i < data.length; i++) { last = (last + (Math.random() * 2 - 1) * 0.025) / 1.025; data[i] = last * 2.8; }
+        const source = c.createBufferSource(); source.buffer = buffer; source.loop = true;
+        const filter = c.createBiquadFilter(); filter.type = 'lowpass'; filter.frequency.value = 650;
+        this.crowdGain = c.createGain(); this.crowdGain.gain.value = 0;
+        source.connect(filter).connect(this.crowdGain).connect(c.destination); source.start(); this.crowd = source;
+      }
+      if (this.context.state === 'suspended') this.context.resume().catch(() => {});
+    } catch { /* Audio is optional when unavailable. */ }
+  }
+  ambience(active: boolean, excitement = false): void {
+    if (!this.crowdGain || !this.context) return;
+    const value = active && this.settings.sound ? this.settings.crowdVolume / 100 * (excitement ? 0.5 : 0.22) : 0;
+    this.crowdGain.gain.setTargetAtTime(value, this.context.currentTime, 0.3);
+  }
+  play(type: string, strength = 1): void {
+    if (!this.context || !this.settings.sound) return;
+    const c = this.context, t = c.currentTime, volume = this.settings.effectsVolume / 100;
+    const tones: Record<string, [number, number, number]> = { pass: [160, 75, 0.07], shoot: [115, 48, 0.14], touch: [110, 75, 0.05],
+      tackle: [95, 55, 0.12], post: [720, 340, 0.2], save: [180, 90, 0.14],
+      goal: [420, 720, 0.55], kickoff: [780, 560, 0.17], halftime: [760, 420, 0.4],
+      finished: [760, 420, 0.4], foul: [800, 570, 0.23], restart: [600, 470, 0.12] };
+    const tone = tones[type]; if (!tone) return;
+    const osc = c.createOscillator(), gain = c.createGain();
+    osc.type = ['goal', 'kickoff', 'halftime', 'finished', 'foul'].includes(type) ? 'sine' : 'triangle';
+    osc.frequency.setValueAtTime(tone[0], t); osc.frequency.exponentialRampToValueAtTime(tone[1], t + tone[2]);
+    gain.gain.setValueAtTime(Math.max(0.001, volume * Math.min(1, strength) * 0.17), t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + tone[2]);
+    osc.connect(gain).connect(c.destination); osc.start(t); osc.stop(t + tone[2] + 0.01);
+  }
+}

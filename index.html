@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10171c">
+  <title>Flutlicht · Spielzentrum</title>
+  <link rel="icon" type="image/svg+xml" href="./public/favicon.svg">
+  <link rel="stylesheet" href="./src/style.css">
+</head>
+<body>
+  <svg class="svg-defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-mark" viewBox="0 0 40 40"><path fill="currentColor" d="M20 2 37 8v12c0 8-7 14-17 18C10 34 3 28 3 20V8L20 2Zm0 4L7 11v9c0 6 5 11 13 14 8-3 13-8 13-14v-9L20 6Z"/><path fill="currentColor" d="m22 8-11 13h8l-3 11 14-17h-9l1-7Z"/></symbol>
+    <symbol id="i-volume" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4Zm12-1a6 6 0 0 1 0 8m2-11a10 10 0 0 1 0 14"/></symbol>
+    <symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4Zm12 1 5 5m0-5-5 5"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><path d="m9.5 3-.6 2.1-1.6.9-2.1-.6-2 3.4 1.5 1.6v1.9l-1.5 1.6 2 3.4 2.1-.6 1.6.9.6 2.1h4l.6-2.1 1.6-.9 2.1.6 2-3.4-1.5-1.6v-1.9l1.5-1.6-2-3.4-2.1.6-1.6-.9-.6-2.1h-4Z"/><circle cx="11.5" cy="11.5" r="3"/></symbol>
+    <symbol id="i-keyboard" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M5 9h1m3 0h1m3 0h1m3 0h1M5 12h1m3 0h1m3 0h1m3 0h1m-11 3h10"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-pitch" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M12 4v16M2 9h4v6H2m20-6h-4v6h4"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="m8 4 12 8-12 8V4Z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="3"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 6M4 5v6h6"/></symbol>
+    <symbol id="i-fullscreen" viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></symbol>
+    <symbol id="i-minimize" viewBox="0 0 24 24"><path d="M4 9h5V4m11 5h-5V4M9 20v-5H4m11 5v-5h5"/></symbol>
+    <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M7 3h10v6a5 5 0 0 1-10 0V3Zm0 2H3v2a4 4 0 0 0 4 4m10-6h4v2a4 4 0 0 1-4 4m-5 3v5m-4 2h8"/></symbol>
+  </svg>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="./" aria-label="Flutlicht Startseite">
+        <svg class="brand-mark"><use href="#i-mark"/></svg>
+        <span class="brand-word">FLUTLICHT<small>FUSSBALL-SIMULATION</small></span>
+      </a>
+      <nav class="navigation" aria-label="Hauptnavigation">
+        <button id="nav-home" class="nav-item active" type="button">Spielzentrum</button>
+        <button id="nav-help" class="nav-item" type="button">Steuerung</button>
+      </nav>
+      <div class="top-actions">
+        <span class="local-status"><i></i> Lokal spielbar</span>
+        <span class="top-divider"></span>
+        <button class="icon-button" id="sound-toggle" type="button" aria-label="Ton ausschalten" title="Ton"><svg><use href="#i-volume"/></svg></button>
+        <button class="icon-button" id="open-settings" type="button" aria-label="Einstellungen" title="Einstellungen"><svg><use href="#i-settings"/></svg></button>
+      </div>
+    </div>
+  </header>
+  <main class="main">
+    <section class="page-heading">
+      <div class="eyebrow"><span class="eyebrow-line"></span> SPIELBEREICH</div>
+      <h1>Spielzentrum</h1>
+      <p>Vom ersten Ballkontakt bis zum Abpfiff.</p>
+    </section>
+    <section class="workspace" aria-label="Spielbereich">
+      <div class="stadium-frame" id="stadium-frame">
+        <div id="viewport" class="viewport"></div>
+        <div class="scene-vignette"></div>
+        <div class="scene-top">
+          <span class="scene-tag" id="scene-tag"><span class="tag-dot"></span> STADIONANSICHT</span>
+          <div class="scene-tools">
+            <span class="scene-chip" id="scene-chip">3D</span>
+            <button type="button" class="scene-pause hidden" id="pause-button"><svg><use href="#i-pause"/></svg> Pause</button>
+            <button type="button" class="scene-fullscreen" id="fullscreen-button" aria-label="Vollbild öffnen" title="Vollbild"><svg><use href="#i-fullscreen"/></svg></button>
+          </div>
+        </div>
+        <div class="scoreboard hidden" id="scoreboard" aria-live="polite">
+          <span class="score-team" id="score-home">H04</span>
+          <strong id="score-value">0 : 0</strong>
+          <span class="score-team" id="score-away">RLF</span>
+          <span class="score-clock" id="score-clock">00:00</span>
+        </div>
+        <div class="scene-caption" id="scene-caption">
+          <span class="caption-kicker"><svg><use href="#i-pitch"/></svg> ABENDSPIEL</span>
+          <h2 id="stadium-name">Hafen Arena</h2>
+          <p id="stadium-detail">Hafenviertel <span>·</span> 36 × 24 m</p>
+        </div>
+        <div class="charge-indicator hidden" id="charge-indicator"><span id="charge-label">Schuss</span><div><i id="charge-fill"></i></div></div>
+        <div class="set-piece-hint hidden" id="set-piece-hint" role="status"></div>
+        <div class="scene-message hidden" id="scene-message" role="status"></div>
+        <canvas class="radar hidden" id="radar" width="336" height="208" aria-label="Spielübersicht"></canvas>
+        <div class="webgl-error hidden" id="webgl-error">Die 3D-Ansicht benötigt WebGL 2. Bitte aktiviere die Hardwarebeschleunigung im Browser.</div>
+      </div>
+      <aside class="setup-panel" id="setup-panel" aria-label="Spielvorbereitung">
+        <div class="panel-heading"><div><div class="section-kicker">DEIN SPIEL</div><h2>Vorbereitung</h2></div><svg class="panel-icon"><use href="#i-pitch"/></svg></div>
+        <div class="setup-body">
+          <div class="setup-mode">
+          <div class="field-label" id="mode-label">Spielmodus</div>
+          <div class="segmented" role="group" aria-labelledby="mode-label">
+            <button type="button" data-mode="match" class="selected" aria-pressed="true">Schnellspiel</button>
+            <button type="button" data-mode="training" aria-pressed="false">Training</button>
+            <button type="button" data-mode="cup" aria-pressed="false">Pokal</button>
+          </div>
+          </div>
+          <div class="matchup" id="matchup">
+            <div class="team-picker"><div class="crest" id="home-crest"></div><label class="sr-only" for="home-team">Heimteam</label><select id="home-team"></select></div>
+            <span class="versus">VS</span>
+            <div class="team-picker"><div class="crest" id="away-crest"></div><label class="sr-only" for="away-team">Gastteam</label><select id="away-team"></select></div>
+          </div>
+          <div class="setup-options">
+          <div class="select-row" id="format-row">
+            <label for="format">Spielgröße</label>
+            <div class="select-wrap"><select id="format"><option value="3">3 gegen 3</option><option value="5">5 gegen 5</option><option value="7">7 gegen 7</option><option value="11">11 gegen 11</option></select><svg><use href="#i-chevron"/></svg></div>
+          </div>
+          <div class="select-row" id="difficulty-row">
+            <label for="difficulty">Schwierigkeit</label>
+            <div class="select-wrap"><select id="difficulty"><option value="easy">Leicht</option><option value="normal" selected>Normal</option><option value="hard">Stark</option></select><svg><use href="#i-chevron"/></svg></div>
+          </div>
+          <div class="select-row" id="kit-row">
+            <label for="away-kit">Gasttrikot</label>
+            <div class="select-wrap"><select id="away-kit"><option value="home">Standard</option><option value="alternate">Ausweichtrikot</option></select><svg><use href="#i-chevron"/></svg></div>
+          </div>
+          <div class="select-row hidden" id="formation-row">
+            <label for="formation">Formation</label>
+            <div class="select-wrap"><select id="formation"><option value="442">4-4-2</option><option value="433">4-3-3</option></select><svg><use href="#i-chevron"/></svg></div>
+          </div>
+          <div class="select-row hidden" id="tactics-row">
+            <label for="tactics">Spielweise</label>
+            <div class="select-wrap"><select id="tactics"><option value="defensive">Defensiv</option><option value="balanced" selected>Ausgeglichen</option><option value="attacking">Offensiv</option></select><svg><use href="#i-chevron"/></svg></div>
+          </div>
+          </div>
+          <div class="setup-action">
+          <button class="primary-button" id="start-button" type="button"><svg><use href="#i-play"/></svg><span>Schnellspiel starten</span><svg class="button-arrow"><use href="#i-arrow"/></svg></button>
+          <div class="setup-note" id="setup-note"><span class="note-dot"></span> 2 × 2 Minuten · Lokales Spiel</div>
+          </div>
+        </div>
+      </aside>
+    </section>
+    <section class="controls-panel" aria-labelledby="controls-title">
+      <div class="controls-head">
+        <div class="controls-title"><span class="keyboard-icon"><svg><use href="#i-keyboard"/></svg></span><div><div class="section-kicker">EINGABE</div><h2 id="controls-title">Steuerung</h2></div></div>
+        <button id="all-controls" class="text-button" type="button">Alle Tasten <svg><use href="#i-arrow"/></svg></button>
+      </div>
+      <div class="controls-grid" id="controls-grid"></div>
+    </section>
+    <footer class="footer"><span>FLUTLICHT <b> / </b> VERSION 0.1</span><span>Lokale Spielversion <b>·</b> WebGL 2</span></footer>
+  </main>
+  <dialog id="help-dialog" class="modal">
+    <div class="modal-head"><div><div class="section-kicker">EINGABE</div><h2>Steuerung</h2></div><button class="icon-button close-dialog" type="button" aria-label="Schließen"><svg><use href="#i-close"/></svg></button></div>
+    <p class="modal-intro">Bewege und ziele mit den Richtungstasten. Halte Pass, Schuss oder Flanke für mehr Kraft gedrückt und lasse die Taste los. Mit der Wechseltaste startest du bei Ballbesitz einen Mitspieler. Zusammen mit Kurzpass läuft der Passgeber nach.</p>
+    <div id="key-list" class="key-list"></div>
+    <p class="modal-hint">Controller werden automatisch erkannt. Linker Stick bewegt, untere Taste passt, rechte schießt, obere spielt steil, linke flankt oder grätscht. Die linke Schultertaste startet einen Lauf oder wechselt den Spieler.</p>
+    <div class="modal-actions"><button class="secondary-button close-dialog" type="button">Schließen</button><button class="secondary-button" id="reset-keys" type="button">Tasten zurücksetzen</button></div>
+  </dialog>
+  <dialog id="settings-dialog" class="modal">
+    <div class="modal-head"><div><div class="section-kicker">OPTIONEN</div><h2>Einstellungen</h2></div><button class="icon-button close-dialog" type="button" aria-label="Schließen"><svg><use href="#i-close"/></svg></button></div>
+    <div class="option-list">
+      <label class="option"><span>Ton</span><input id="opt-sound" type="checkbox"></label>
+      <label class="option"><span>Effekte</span><input id="opt-effects" type="range" min="0" max="100"></label>
+      <label class="option"><span>Publikum</span><input id="opt-crowd" type="range" min="0" max="100"></label>
+      <label class="option"><span>Grafikqualität</span><select id="opt-quality"><option value="high">Hoch</option><option value="medium">Mittel</option><option value="low">Reduziert</option></select></label>
+      <label class="option"><span>Sprint als Schalter</span><input id="opt-sprint" type="checkbox"></label>
+      <label class="option"><span>Passhilfe</span><input id="opt-assist" type="checkbox"></label>
+      <label class="option"><span>Kamerawackeln</span><input id="opt-shake" type="checkbox"></label>
+    </div>
+    <div class="modal-actions"><button class="primary-button compact close-dialog" type="button">Fertig</button></div>
+  </dialog>
+  <dialog id="state-dialog" class="modal">
+    <div class="modal-head"><div><div class="section-kicker" id="state-kicker">SPIELPAUSE</div><h2 id="state-title">Pause</h2></div></div>
+    <div id="state-content"></div>
+    <div id="state-actions" class="state-actions"></div>
+  </dialog>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,33 @@
+# Entscheidungen
+
+## D01 · TypeScript als Projektsprache
+
+Anwendung, Simulation, Tests und Werkzeuge verwenden TypeScript mit strikter Prüfung. HTML, CSS und JSON bleiben deklarative Dateien. Der Build übersetzt die Anwendung in Browsermodule.
+
+## D02 · Lokale 3D-Laufzeit
+
+Die Konzeptmappe schlägt PlayCanvas vor. Für die unmittelbar startbare lokale Fassung wurde Three.js 0.180.0 als unveränderte, lizenzierte Laufzeit mitgeliefert. Dadurch benötigt das Spiel weder ein Editor-Konto noch einen Onlinezugang. Der genutzte Teil der API ist in einer eigenen Deklarationsdatei beschrieben.
+
+## D03 · Lokale Simulation
+
+Die Simulation verwendet feste Zeitschritte und trennt Spielregeln von Darstellung und Eingabe. Ein Server-Spielstand für Mehrspieler ist für diese Fassung nicht vorgesehen.
+
+## D04 · Prozedurale Inhalte
+
+Stadion, Figuren, Wappen und Töne werden aus Projektcode erzeugt. Dadurch sind keine externen Modell- oder Audiodateien erforderlich. Aufwendige Bewegungsanimationen und die spielerische Abnahme bleiben weitere Arbeit.
+
+## D05 · KI-Projektführung
+
+Das Aufgabenregister, die Agentenanweisungen und wiederholbare Prüfungen bilden die lokale Projektführung. Automatische CI-Prüfungen stehen als Workflow bereit. Der optionale Codex-Runner bearbeitet eine Aufgabe oder eine begrenzte Folge von Aufgaben. Eine dauerhaft laufende KI ist nicht eingerichtet.
+
+## D06 · Tastaturbelegung
+
+Die Standardbelegung orientiert sich am Tastaturmodus von FIFA/EA SPORTS FC. Die öffentlich zugängliche [EA-Übersicht](https://www.ea.com/games/ea-sports-fc/fc-26/accessibility?isLocalized=true) führt keine vollständige Einzeltastenbelegung auf. Die konkrete Belegung wird als eigene, frei änderbare Vorgabe geführt. Q startet bei Ballbesitz einen Mitspieler, mit Kurzpass läuft der Passgeber nach. Ohne eigenen Ballbesitz wechselt Q den Spieler. Unveränderte frühere Standardtasten werden beim Laden ersetzt. Individuelle Belegungen bleiben erhalten.
+
+## D07 · Mannschaftsverhalten und Standards
+
+Die Simulation berechnet die Positionen einer Mannschaft gemeinsam. Spielweise, Balllage und Gegnerlinie beeinflussen die Laufziele. Pressing und Absicherung erhalten getrennte Rollen. Standards haben eine feste Ballposition und eine eigene Aufstellung. Im Großfeld erfolgen vorgemerkte Wechsel bei Unterbrechungen.
+
+## D08 · Lokale Wiederherstellung
+
+Das Releasepaket enthält Webfassung, Quellprojekt und SHA-256-Prüfsummen. Eine lokale Prüfung stellt die Quelle in einem temporären Verzeichnis wieder her und vergleicht den neuen Build mit der Webfassung. Veröffentlichung und externe Sicherung bleiben eigenständige Schritte.

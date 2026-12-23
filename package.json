@@ -1,0 +1,31 @@
+{
+  "name": "flutlicht",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --experimental-strip-types scripts/serve.ts",
+    "check": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.tools.json --noEmit",
+    "build": "node --experimental-strip-types scripts/build.ts",
+    "preview": "node --experimental-strip-types scripts/serve.ts --dist",
+    "test": "tsc -p tsconfig.test.json && node --test .test-build/tests/*.test.js",
+    "test:browser": "node --experimental-strip-types scripts/browser-smoke.ts",
+    "benchmark:chrome": "npm run build && node --experimental-strip-types scripts/benchmark-browser.ts",
+    "project": "node --experimental-strip-types scripts/project.ts",
+    "project:status": "node --experimental-strip-types scripts/project.ts status",
+    "verify": "npm run check && npm run test && npm run build && npm run budget && npm run project -- validate",
+    "test:safari": "node --experimental-strip-types scripts/safari-smoke.ts",
+    "budget": "node --experimental-strip-types scripts/budget.ts",
+    "release:prepare": "npm run build && node --experimental-strip-types scripts/release.ts prepare",
+    "release:verify": "node --experimental-strip-types scripts/release.ts verify",
+    "ai:next": "node --experimental-strip-types scripts/ai-run.ts",
+    "ai:run": "node --experimental-strip-types scripts/ai-run.ts --continue"
+  },
+  "engines": {
+    "node": ">=22.6"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.1",
+    "typescript": "5.9.3"
+  }
+}

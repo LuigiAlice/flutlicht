@@ -1,0 +1,143 @@
+{
+  "version": 1,
+  "tasks": [
+    {
+      "id": "T01",
+      "title": "TypeScript-Grundlage und lokale Spielversion",
+      "status": "done",
+      "dependsOn": [],
+      "acceptance": [
+        "Strikte TypeScript-Prüfung, Build und Simulationstests bestehen.",
+        "Lokale Chrome-Prüfung deckt Menü, Training, Pause, Großfeld und Pokalstart ab."
+      ],
+      "evidence": "npm run check, npm run test, npm run build und lokaler Chrome-Smoke-Test bestanden."
+    },
+    {
+      "id": "T02",
+      "title": "Trainingsplatz spielerisch abnehmen",
+      "status": "in_progress",
+      "execution": "human",
+      "progress": "Zehn simulierte Schüsse und Ballführung sind automatisiert geprüft. Safari wurde kurz visuell geprüft. Zehn gespielte Angriffe je Browser fehlen.",
+      "dependsOn": [
+        "T01"
+      ],
+      "acceptance": [
+        "Zehn Angriffe aus verschiedenen Winkeln in Chrome und Safari spielen.",
+        "Ballführung, Kamera, Pfosten und Reset prüfen und Beobachtungen dokumentieren."
+      ]
+    },
+    {
+      "id": "T03",
+      "title": "Zusammenspiel und Torwart validieren",
+      "status": "planned",
+      "execution": "human",
+      "progress": "Doppelpass, abgefangener Pass, Nachschuss und Torwartkontakte haben Simulationstests. Spielgefühl und freie Abpraller sind im Spiel zu beurteilen.",
+      "dependsOn": [
+        "T02"
+      ],
+      "acceptance": [
+        "Doppelpass, abgefangener Pass und Nachschuss reproduzierbar prüfen.",
+        "Torwartreaktion und freie Abpraller im Spiel beurteilen."
+      ]
+    },
+    {
+      "id": "T04",
+      "title": "Kleinfeldpartien abnehmen",
+      "status": "planned",
+      "execution": "human",
+      "progress": "Fünf vollständige Kleinfeldpartien sind simuliert. Gespielte Partien je Browser fehlen.",
+      "dependsOn": [
+        "T03"
+      ],
+      "acceptance": [
+        "Fünf vollständige 3-gegen-3-Partien je Zielbrowser spielen.",
+        "Neustarts, Halbzeit, Ergebnis und Revanche dokumentieren."
+      ]
+    },
+    {
+      "id": "T05",
+      "title": "Spielbare Demo prüfen und gestalten",
+      "status": "planned",
+      "execution": "human",
+      "progress": "Figuren, Ton, Einstellungen und Qualitätsstufen sind implementiert. Drei unabhängige Spieltests fehlen.",
+      "dependsOn": [
+        "T04"
+      ],
+      "acceptance": [
+        "Drei neue Testpersonen spielen ohne Erklärung eine Partie.",
+        "Animationen, Trikots, Ton und Qualitätsstufen beurteilen."
+      ]
+    },
+    {
+      "id": "T06",
+      "title": "5 gegen 5 ausbauen und prüfen",
+      "status": "planned",
+      "execution": "human",
+      "progress": "Flanken, Flugballannahme, Fouls und Freistöße sind implementiert und teilweise automatisiert geprüft. Spielbeobachtungen fehlen.",
+      "dependsOn": [
+        "T05"
+      ],
+      "acceptance": [
+        "Flügelspiel, Flanken, Flugballannahme und Zweikämpfe im Spiel prüfen.",
+        "Freistöße und mehrere Angriffswege dokumentieren."
+      ]
+    },
+    {
+      "id": "T07",
+      "title": "7 gegen 7 ausbauen und prüfen",
+      "status": "planned",
+      "execution": "human",
+      "progress": "Abseits, Formationslinien, Radar und geführte Dauerlastmessung sind implementiert. Dauerlast wurde auf Wunsch übersprungen. Vollständige Messungen fehlen.",
+      "dependsOn": [
+        "T06"
+      ],
+      "acceptance": [
+        "Abseits bei aktiver Beteiligung und Formationslinien prüfen.",
+        "Radar und 22-Figuren-Lasttest in beiden Browsern dokumentieren."
+      ]
+    },
+    {
+      "id": "T08",
+      "title": "11 gegen 11 vollständig validieren",
+      "status": "planned",
+      "execution": "human",
+      "progress": "Eine simulierte Großfeldpartie deckt Wechsel und Abpfiff ab. Standards, Karten, Formationen und Bildzeiten benötigen die vollständige Spielabnahme.",
+      "dependsOn": [
+        "T07"
+      ],
+      "acceptance": [
+        "Vollständige Partien mit Standards, Karten, Wechseln und Abpfiff prüfen.",
+        "Formation 4-4-2 gegen 4-3-3 sowie Bildzeiten auf dem Referenzgerät prüfen."
+      ]
+    },
+    {
+      "id": "T09",
+      "title": "Lokalen Pokal abnehmen",
+      "status": "done",
+      "execution": "agent",
+      "progress": "Pokalbaum, alle acht Vereine, Speicherfortsetzung und Elfmeterschießen sind automatisiert prüfbar.",
+      "dependsOn": [
+        "T01"
+      ],
+      "acceptance": [
+        "Acht Vereine, alle Runden, Elfmeterschießen und lokales Fortsetzen prüfen."
+      ],
+      "evidence": "Pokaltests prüfen alle acht Vereine, drei Runden, Elfmeterschießen, Speichern und Fortsetzen."
+    },
+    {
+      "id": "T10",
+      "title": "Veröffentlichung vorbereiten",
+      "status": "planned",
+      "execution": "human",
+      "progress": "Statischer Build und lokales Wiederherstellungspaket sind vorbereitet. Öffentlicher Link und Hostingfreigabe fehlen.",
+      "dependsOn": [
+        "T08",
+        "T09"
+      ],
+      "acceptance": [
+        "Ladebudget, Rechte, Hostingbedingungen und Wiederherstellung prüfen.",
+        "Statische Fassung über einen freigegebenen Link in frischem Browser testen."
+      ]
+    }
+  ]
+}

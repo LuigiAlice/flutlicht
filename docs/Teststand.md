@@ -1,0 +1,27 @@
+# Teststand
+
+## 23. Dezember 2026
+
+- `npm run verify` bestand mit strikter TypeScript-Prüfung, 33 automatisierten Tests, Build, Ladebudget und gültigem Aufgabenregister.
+- Tests prüfen unter anderem Ballführung beim Laufen und Bremsen, zehn flache Schüsse, Pfosten und Latte, Doppelpass, abgefangenen Pass, Nachschuss, Standards, Abseits, Karten, Wechsel, Formationen und Pokalfortschritt.
+- `SMOKE_BUILD=1 npm run test:browser` bestand mit Chrome. Geprüft wurden Menü, Tastenbelegung, Training, Pause, Taktik, Wechsel, Pokalstart, Dauerlaststart und acht beschleunigt simulierte Partien mit allen Feldgrößen.
+- Safari wurde auf dem Mac visuell geöffnet. 3D-Ansicht, Trainingsstart, Bewegung, Schuss nach Ballführung und Pause wurden geprüft. Safari WebDriver meldete deaktivierte Fernsteuerung. Die Einstellung blieb unverändert.
+- `npm run budget` meldete rund 0,23 MB gzip für 14 Dateien. Die Summe setzt serverseitige Kompression voraus.
+- `npm run release:verify` stellte das lokale Archiv wieder her und erzeugte eine identische Webfassung.
+- Chrome erkannte die M4-Hardwaregrafik. Ein kurzer Diagnoseprobelauf erzeugte einen ausdrücklich unvollständigen Bericht. Der anschließende Dauerlastlauf wurde auf Wunsch übersprungen.
+
+## Offene Abnahmen
+
+- Zehn gespielte Angriffe je Browser sowie fünf vollständige gespielte Kleinfeldpartien je Browser. Kamera, Torwartreaktionen und freie Abpraller im Spiel beurteilen.
+- Drei neue Testpersonen spielen ohne Erklärung. Beobachtungen zu Steuerung, Lesbarkeit und Spielabschluss dokumentieren.
+- Flügelspiel, Standards, Karten, Wechsel und Formationsverhalten im vollständigen Spiel beurteilen.
+- 20-Minuten-Lasttests für 3, 7 und 11 Spieler pro Team in Chrome und Safari auf dem Referenzgerät. Bildzeiten und Gerätezustand dokumentieren. Eine vollständige Messung auf dem MacBook Air M4 liegt noch nicht vor.
+- Öffentlichen Link und Wiederherstellung auf dem gewählten Hosting prüfen. Die lokale Releaseprüfung ist unter [Release](Release.md) beschrieben.
+
+## Geführter Dauerlasttest
+
+Die lokale Adresse mit `?diagnostics=1` öffnen. Spielerzahl wählen und den 20-Minuten-Test starten. Die Seite im Vordergrund lassen. Der Test spielt mit KI-Mannschaften und startet nach einem Abpfiff die nächste Partie. Bei Fokusverlust oder Abbruch wird der Lauf als unterbrochen gespeichert. Nach Abschluss `Messung speichern` wählen. Der JSON-Bericht enthält Bildzeiten, Bildrate, Auflösung und Browserkennung. Speicherwerte werden nur erfasst, wenn der Browser sie bereitstellt.
+
+Für jeden Lauf zusätzlich Version, Gerät, Browser, Auflösung, Temperatur und Beobachtungen festhalten. Ziel sind auf dem Referenzgerät höchstens 16,7 ms für 95 Prozent der Bilder. Für reduzierte Grafik gelten höchstens 33,3 ms als Ziel.
+
+Für Chrome startet `npm run benchmark:chrome` drei aufeinanderfolgende 20-Minuten-Läufe in einem getrennten Browserprofil. Der Test prüft Hardwaregrafik und eine Zeichenfläche von 1600 × 900. Berichte landen in `artifacts/benchmarks/`. Chrome läuft dabei ohne sichtbares Fenster. Mit `npm run benchmark:chrome -- --probe` lässt sich die Grafik erkennen. Mit `--size=11` kann ein einzelner Lauf gewählt werden. Die Ergebnisse enthalten Browsermodus und Grafikangaben zur Einordnung. Safari wird über die geführte Messung geprüft.
