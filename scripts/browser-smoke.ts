@@ -86,6 +86,8 @@ try {
   await new Promise<void>((resolve, reject) => { socket.addEventListener('open', () => resolve(), { once: true }); socket.addEventListener('error', reject, { once: true }); });
   client = new Cdp(socket);
   await client.send('Runtime.enable'); await client.send('Page.enable');
+  await client.send('Page.bringToFront');
+  await client.send('Emulation.setFocusEmulationEnabled', { enabled: true });
   await client.send('Page.navigate', { url });
   let ready = false;
   for (let i = 0; i < 80; i++) {
@@ -104,9 +106,14 @@ try {
   await client.click('#settings-dialog .close-dialog');
   await client.click('#nav-help');
   await client.click('[data-key="shoot"]');
+  await client.evaluate("document.querySelector('[data-key=shoot]').focus()");
   await client.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'f', code: 'KeyF' });
   await client.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'f', code: 'KeyF' });
-  assert.equal(await client.evaluate<string>("document.querySelector('[data-key=shoot]').textContent"), 'F');
+  let rebound = '';
+  for (let i = 0; i < 20 && rebound !== 'F'; i++) {
+    await delay(50); rebound = await client.evaluate<string>("document.querySelector('[data-key=shoot]').textContent");
+  }
+  assert.equal(rebound, 'F');
   await client.click('#reset-keys'); await client.click('#help-dialog .close-dialog');
   await client.click('[data-mode="training"]'); await client.click('#start-button');
   assert.equal(await client.evaluate<boolean>("!document.querySelector('#match-panel').classList.contains('hidden')"), true);
