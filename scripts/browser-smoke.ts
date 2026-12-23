@@ -182,8 +182,54 @@ try {
     assert.equal(await client.evaluate<boolean>("document.querySelector('#stress-start').disabled"), false);
     assert.match(await client.evaluate<string>("document.querySelector('#diagnostic-status').textContent"), /unterbrochen/);
   }
+  await client.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+  await client.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+  await client.send('Page.navigate', { url });
+  let touchReady = false;
+  for (let i = 0; i < 80; i++) {
+    await delay(250);
+    touchReady = await client.evaluate<boolean>("!!document.querySelector('#reset-cup') && !!document.querySelector('#viewport canvas')").catch(() => false);
+    if (touchReady) break;
+  }
+  assert.ok(touchReady, 'Mobile Spielansicht fehlt');
+  await client.click('[data-mode="training"]'); await client.click('#start-button');
+  assert.equal(await client.evaluate<boolean>("document.body.classList.contains('touch-playing') && !document.querySelector('#touch-controls').classList.contains('hidden')"), true);
+  if (process.env.SMOKE_TOUCH_SCREENSHOT) {
+    await delay(500);
+    const shot = await client.send<{ data: string }>('Page.captureScreenshot', { format: 'png' });
+    await writeFile(process.env.SMOKE_TOUCH_SCREENSHOT, Buffer.from(shot.data, 'base64'));
+  }
+  const centers = await client.evaluate<{ stick: { x: number; y: number }; shoot: { x: number; y: number }; width: number }>(`(() => {
+    const center = selector => { const r = document.querySelector(selector).getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; };
+    return { stick: center('#touch-stick'), shoot: center('[data-touch=shoot]'), width: document.documentElement.scrollWidth };
+  })()`);
+  assert.ok(centers.width <= 390, 'Touch-Ansicht scrollt horizontal');
+  const stick = { ...centers.stick, id: 1 }, shoot = { ...centers.shoot, id: 2 };
+  await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [stick] });
+  const moved = { ...stick, x: stick.x + 36 };
+  await client.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [moved] });
+  await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [moved, shoot] });
+  await delay(250);
+  assert.equal(await client.evaluate<boolean>("document.querySelector('#touch-stick').classList.contains('pressed') && document.querySelector('[data-touch=shoot]').classList.contains('pressed')"), true);
+  await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  let shots = '0';
+  for (let i = 0; i < 20 && shots === '0'; i++) {
+    await delay(250); shots = await client.evaluate<string>("document.querySelector('#live-shots').textContent");
+  }
+  assert.equal(shots, '1', 'Touch-Schuss wurde nicht ausgeführt');
+  const sprint = await client.evaluate<{ x: number; y: number }>(`(() => { const r = document.querySelector('[data-touch=sprint]').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
+  await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ ...sprint, id: 3 }] });
+  await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  assert.equal(await client.evaluate<string>("document.querySelector('[data-touch=sprint]').getAttribute('aria-pressed')"), 'true');
+  await client.send('Emulation.setDeviceMetricsOverride', { width: 844, height: 390, deviceScaleFactor: 2, mobile: true });
+  await delay(250);
+  assert.equal(await client.evaluate<boolean>("matchMedia('(orientation: landscape)').matches && document.querySelector('#touch-stick').getBoundingClientRect().width > 0"), true);
+  await client.click('#scene-reset'); await client.click('#pause-button');
+  assert.equal(await client.evaluate<boolean>("document.querySelector('#state-dialog').open && document.querySelector('#touch-controls').classList.contains('hidden')"), true);
+  await client.click('#state-actions .secondary-button');
+  assert.equal(await client.evaluate<boolean>("!document.body.classList.contains('touch-playing')"), true);
   assert.deepEqual(client.errors, [], 'Browserfehler');
-  console.log('Browserprüfung bestanden: Steuerung, Taktik, Wechsel, Pokal und acht simulierte Partien.' + (process.env.SMOKE_SKIP_STRESS === '1' ? '' : ' Dauerlaststart geprüft.'));
+  console.log('Browserprüfung bestanden: Steuerung, Touch in Hoch- und Querformat, Taktik, Wechsel, Pokal und acht simulierte Partien.' + (process.env.SMOKE_SKIP_STRESS === '1' ? '' : ' Dauerlaststart geprüft.'));
 } finally {
   client?.close(); browser?.kill(); server?.kill();
   await delay(500);

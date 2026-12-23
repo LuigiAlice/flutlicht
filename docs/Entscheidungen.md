@@ -35,3 +35,7 @@ Das Releasepaket enthält Webfassung, Quellprojekt und SHA-256-Prüfsummen. Eine
 ## D09 · Automatische Spielerwahl
 
 Bei eigenem Ballbesitz übernimmt die Steuerung den Ballführer. Bei einem Pass bleibt der Empfänger ausgewählt. Bei gegnerischem Besitz oder einem freien Ball bewertet die Simulation die voraussichtliche Erreichbarkeit. Kurze Haltezeiten begrenzen schnelle Wechsel. Die Wechseltaste bleibt ohne eigenen Ballbesitz für die manuelle Auswahl verfügbar.
+
+## D10 · Touch-Steuerung
+
+Ein virtueller Stick und getrennte Aktionstasten liefern dieselben Eingaben wie Tastatur und Gamepad. Mehrere Finger können gleichzeitig laufen und eine Aktion laden. Sprint wird per Tipp umgeschaltet. Die Touch-Ansicht wird auf Geräten mit Touch automatisch aktiviert und lässt sich in den Einstellungen überschreiben. Im Hochformat erhält der Stick einen eigenen Bereich unter dem Spielfeld.

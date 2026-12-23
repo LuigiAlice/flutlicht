@@ -30,6 +30,8 @@ Danach [http://127.0.0.1:5173](http://127.0.0.1:5173) öffnen. Für die 3D-Ansic
 
 Die Belegung orientiert sich am Tastaturmodus von FIFA/EA SPORTS FC. Eine vollständige offizielle Tastenliste für FC 26 wurde nicht bestätigt. Pass, Schuss und Flanke können für mehr Kraft gehalten werden. Tastaturbelegung, Passhilfe, Ton und Grafikqualität lassen sich im Menü ändern. Standard-Gamepads werden automatisch erkannt. Einstellungen und Pokalfortschritt bleiben im lokalen Browserspeicher.
 
+Auf Handy und Tablet erscheint während des Spiels automatisch die Touch-Steuerung. Links bewegt der Stick die Figur und zielt. Rechts hältst du die gewünschte Aktion für mehr Kraft und lässt sie zum Ausführen los. Sprint lässt sich antippen. Die Wechseltaste startet einen Lauf oder wechselt die Figur. Querformat bietet mehr Platz. Unter Einstellungen kannst du Touch ein- oder ausschalten. Bei schwacher Grafikleistung hilft die Qualitätsstufe „Niedrig“.
+
 Im Menü lässt sich die Spielweise wählen. Während einer Pause kannst du sie ändern. Im Großfeld können bis zu drei Wechsel für die nächste Unterbrechung vorgemerkt werden. Standards zeigen die passende Aktion direkt im Spielfeld an.
 
 Die Steuerung wechselt automatisch zum eigenen Ballführer, zum Passempfänger oder zum geeigneten Verteidiger. Der Marker zeigt die gesteuerte Figur. Ohne eigenen Ballbesitz kannst du mit Q auch manuell wechseln. Bei eigenem Ballbesitz startet Q einen Mitspieler. Q zusammen mit S lässt den Passgeber nachlaufen.

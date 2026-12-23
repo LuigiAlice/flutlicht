@@ -41,6 +41,17 @@ test('Pokal und Einstellungen überstehen lokalen Speicher', () => {
   saveSettings(settings, storage); assert.deepEqual(readSettings(storage), settings);
 });
 
+test('Touch-Vorgaben und Grafikqualität bleiben bei gespeicherten Einstellungen erhalten', () => {
+  const storage = new MemoryStorage();
+  assert.equal(readSettings(storage, 'medium').quality, 'medium');
+  assert.equal(readSettings(storage, 'medium').touchMode, 'auto');
+  storage.setItem('flutlicht.settings', JSON.stringify({ quality: 'high', touchMode: 'off' }));
+  assert.equal(readSettings(storage, 'medium').quality, 'high');
+  assert.equal(readSettings(storage, 'medium').touchMode, 'off');
+  storage.setItem('flutlicht.settings', JSON.stringify({ touchMode: 'invalid' }));
+  assert.equal(readSettings(storage).touchMode, 'auto');
+});
+
 test('Klassische Tastaturbelegung ersetzt nur unveränderte alte Vorgaben', () => {
   const storage = new MemoryStorage();
   const legacy = { up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD', sprint: 'ShiftLeft', pass: 'KeyJ', shoot: 'KeyK', through: 'KeyL', switch: 'KeyQ', pause: 'Escape' };

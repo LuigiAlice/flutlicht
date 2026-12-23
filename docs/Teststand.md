@@ -15,6 +15,10 @@
 
 Sechs zusätzliche Tests prüfen Ballbesitz, Verteidigerwahl, Ballbahn, manuellen Wechsel, abgefangene Pässe und ausgeschlossene Spieler. `npm run verify` mit 39 Tests und `npm run test:browser` mit Chrome bestanden. Das Spielgefühl der automatischen Wechsel wurde noch nicht manuell abgenommen.
 
+## Touch-Steuerung
+
+Automatisierte Tests prüfen Stick, Mehrfingereingaben, Sprint, Abbruch und gespeicherte Einstellungen. Der Chrome-Smoke-Test prüft emulierte Touch-Eingaben im Hoch- und Querformat einschließlich Schuss und Pause. Eine Prüfung auf echten Handys und Tablets steht noch aus.
+
 ## Offene Abnahmen
 
 - Zehn gespielte Angriffe je Browser sowie fünf vollständige gespielte Kleinfeldpartien je Browser. Kamera, Torwartreaktionen und freie Abpraller im Spiel beurteilen.

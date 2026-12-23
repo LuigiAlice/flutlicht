@@ -1,6 +1,6 @@
 # Flutlicht · Anweisungen für KI-Agenten
 
-Flutlicht ist eine lokale 3D-Fußballsimulation für Desktop-Browser. Eigener Anwendungscode, Tests und Werkzeuge werden in TypeScript gepflegt.
+Flutlicht ist eine lokale 3D-Fußballsimulation für Desktop-, Handy- und Tablet-Browser. Eigener Anwendungscode, Tests und Werkzeuge werden in TypeScript gepflegt.
 
 ## Einstieg
 

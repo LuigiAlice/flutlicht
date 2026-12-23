@@ -2,11 +2,12 @@ import { CLUBS, FORMATS, DEFAULT_KEYS, ACTION_NAMES, readSettings, saveSettings,
 import { Match, STEP } from './simulation.js';
 import { Stadium } from './stadium.js';
 import { Controls, GameAudio } from './controls.js';
+import { TouchControls, useTouchControls } from './touch-controls.js';
 import { loadCup, saveCup, createCup, cupFixture, finishCupFixture, roundName, Shootout } from './cup.js';
 import { Diagnostics } from './diagnostics.js';
-import type { ActionName, Club, Cup, Difficulty, Formation, Quality, Setup, SetupMode, TacticStyle } from './contracts.js';
+import type { ActionName, Club, Cup, Difficulty, Formation, Quality, Setup, SetupMode, TacticStyle, TouchMode } from './contracts.js';
 
-type SelectId = 'home-team' | 'away-team' | 'format' | 'difficulty' | 'opt-quality' | 'away-kit' | 'formation' | 'tactics';
+type SelectId = 'home-team' | 'away-team' | 'format' | 'difficulty' | 'opt-quality' | 'opt-touch' | 'away-kit' | 'formation' | 'tactics';
 type InputId = 'opt-sound' | 'opt-effects' | 'opt-crowd' | 'opt-sprint' | 'opt-assist' | 'opt-shake';
 type DialogId = 'help-dialog' | 'settings-dialog' | 'state-dialog';
 type ButtonId = 'start-button' | 'sound-toggle';
@@ -24,11 +25,15 @@ function $(id: string): HTMLElement {
 }
 const show = (el: HTMLElement, visible = true): void => { el.classList.toggle('hidden', !visible); };
 const icon = (name: string): string => `<svg aria-hidden="true"><use href="#i-${name}"/></svg>`;
-const settings = readSettings();
+const coarsePointer = window.matchMedia('(pointer: coarse)');
+const anyCoarsePointer = window.matchMedia('(any-pointer: coarse)');
+const touchDevice = useTouchControls('auto', coarsePointer.matches || anyCoarsePointer.matches, navigator.maxTouchPoints || 0, window.innerWidth);
+const settings = readSettings(undefined, touchDevice ? 'medium' : 'high');
 const config: Setup = { mode: 'match', size: 3, home: 0, away: 1, difficulty: 'normal', formation: '442', tactics: 'balanced', awayKit: false };
 const audio = new GameAudio(settings);
 const diagnostics = new Diagnostics(size => startStress(size), () => stopStress(false, 'Manuell gestoppt'));
 let controls: Controls, stadium: Stadium | null = null, game: Match, preview: Match | null = null;
+let touchControls: TouchControls | null = null;
 let session = false, cup: Cup | null = loadCup(), shootout: Shootout | null = null;
 let accumulator = 0, lastTime = 0, lastDraw = 0, lastPanel = 0, messageUntil = 0, stateKind = '', stateHandled = false;
 let crowdUntil = 0;
@@ -153,11 +158,13 @@ function syncSettingsUI() {
   $('opt-crowd').value = String(settings.crowdVolume); $('opt-quality').value = settings.quality;
   $('opt-sprint').checked = settings.sprintToggle; $('opt-assist').checked = settings.passAssist;
   $('opt-shake').checked = settings.cameraShake;
+  $('opt-touch').value = settings.touchMode;
   $('sound-toggle').innerHTML = icon(settings.sound ? 'volume' : 'mute');
   $('sound-toggle').setAttribute('aria-label', settings.sound ? 'Ton ausschalten' : 'Ton einschalten');
 }
 function settingsChanged() {
   saveSettings(settings); syncSettingsUI(); stadium?.applySettings(settings);
+  syncTouchLayout();
   audio.ambience(session && !game?.paused);
 }
 for (const [id, key] of [
@@ -172,6 +179,9 @@ for (const [id, key] of [['opt-effects', 'effectsVolume'], ['opt-crowd', 'crowdV
 }
 $('opt-quality').addEventListener('change', e => {
   settings.quality = (e.currentTarget as HTMLSelectElement).value as Quality; settingsChanged();
+});
+$('opt-touch').addEventListener('change', e => {
+  settings.touchMode = (e.currentTarget as HTMLSelectElement).value as TouchMode; settingsChanged();
 });
 $('sound-toggle').addEventListener('click', () => { settings.sound = !settings.sound; if (settings.sound) audio.unlock(); settingsChanged(); });
 $('reset-keys').addEventListener('click', () => { controls.cancelCapture(); settings.keys = { ...DEFAULT_KEYS }; saveSettings(settings); renderKeyList(); renderControls(); });
@@ -251,7 +261,7 @@ function startGame() {
   $('scene-tag').innerHTML = '<span class="tag-dot"></span> ' + (config.mode === 'training' ? 'TRAINING' : 'SPIEL LÄUFT');
   $('score-home').textContent = game.clubs[0].short; $('score-away').textContent = game.clubs[1].short;
   updateGamePanel(); audio.ambience(config.mode !== 'training');
-  $('stadium-frame').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  if (!document.body.classList.contains('touch-playing')) $('stadium-frame').scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 function returnToMenu() {
   closeState(); session = false; controls.setEnabled(false); audio.ambience(false);
@@ -414,11 +424,30 @@ $('setup-panel').after(panel);
 $('panel-pause').addEventListener('click', pauseGame);
 $('training-reset').addEventListener('click', () => { if (game?.mode === 'training') { game.resetTraining(); showMessage('Training zurückgesetzt', 0.7); } });
 controls = new Controls(settings, pauseGame);
+touchControls = new TouchControls($('touch-controls'), controls);
+controls.onClear = () => touchControls?.reset();
+controls.onEnabledChange = syncTouchLayout;
+function syncTouchLayout(): void {
+  const coarse = coarsePointer.matches || anyCoarsePointer.matches;
+  const enabled = useTouchControls(settings.touchMode, coarse, navigator.maxTouchPoints || 0, window.innerWidth);
+  document.body.classList.toggle('touch-mode', enabled);
+  const active = session && !stress && enabled;
+  document.body.classList.toggle('touch-playing', active);
+  show($('touch-controls'), active && controls.enabled);
+  show($('touch-settings'), active);
+  show($('scene-reset'), active && game?.mode === 'training');
+  if (!active || !controls.enabled) touchControls?.reset();
+}
+window.addEventListener('resize', syncTouchLayout);
+coarsePointer.addEventListener('change', syncTouchLayout);
+anyCoarsePointer.addEventListener('change', syncTouchLayout);
+$('touch-settings').addEventListener('click', () => openUtility($('settings-dialog')));
+$('scene-reset').addEventListener('click', () => $('training-reset').click());
 try { stadium = new Stadium($('viewport'), settings); stadium.applySettings(settings); }
 catch (error) {
   console.error(error); show($('webgl-error')); $('start-button').disabled = true;
 }
-renderControls(); syncSettingsUI(); updateSetup();
+renderControls(); syncSettingsUI(); syncTouchLayout(); updateSetup();
 
 function frame(now: number): void {
   if (stress) {

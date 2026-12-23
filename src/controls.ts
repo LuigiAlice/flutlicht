@@ -13,6 +13,13 @@ export class Controls {
   enabled = false;
   sprintLatch = false;
   private oneTwo = false;
+  private sources = new Map<ActionName, Set<string>>();
+  private touchX = 0;
+  private touchZ = 0;
+  private touchButtons = new Set<ActionName>();
+  private touchSprint = false;
+  onClear: (() => void) | null = null;
+  onEnabledChange: (() => void) | null = null;
   capture: ((code: string) => void) | null = null;
   constructor(settings: Settings, onPause: () => void) {
     this.settings = settings; this.onPause = onPause;
@@ -23,8 +30,33 @@ export class Controls {
     window.addEventListener('blur', () => this.clear());
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.clear(); });
   }
-  clear(): void { this.keys.clear(); this.held.clear(); this.actions.length = 0; this.padPrev = []; this.sprintLatch = false; this.oneTwo = false; }
-  setEnabled(value: boolean): void { this.enabled = value; this.clear(); }
+  clear(): void {
+    this.keys.clear(); this.held.clear(); this.sources.clear(); this.touchButtons.clear();
+    this.touchX = 0; this.touchZ = 0; this.touchSprint = false;
+    this.actions.length = 0; this.padPrev = []; this.sprintLatch = false; this.oneTwo = false;
+    this.onClear?.();
+  }
+  setEnabled(value: boolean): void { this.enabled = value; this.clear(); this.onEnabledChange?.(); }
+  setTouchMove(x: number, z: number): void {
+    this.touchX = this.enabled ? Math.max(-1, Math.min(1, x)) : 0;
+    this.touchZ = this.enabled ? Math.max(-1, Math.min(1, z)) : 0;
+  }
+  setTouchAction(action: ActionName, down: boolean, cancelled = false): void {
+    if (down) {
+      if (!this.enabled || this.touchButtons.has(action)) return;
+      this.touchButtons.add(action);
+      if (action === 'sprint') this.touchSprint = !this.touchSprint;
+      else this.press(action, 'touch');
+    } else {
+      if (!this.touchButtons.delete(action)) return;
+      if (action !== 'sprint') this.release(action, 'touch', cancelled);
+    }
+  }
+  get touchSprintEnabled(): boolean { return this.touchSprint; }
+  resetTouch(): void {
+    for (const action of [...this.touchButtons]) this.setTouchAction(action, false, true);
+    this.touchX = 0; this.touchZ = 0; this.touchSprint = false;
+  }
   listenForKey(callback: (code: string) => void): void { this.clear(); this.capture = callback; }
   cancelCapture() { this.capture = null; }
   keydown(e: KeyboardEvent): void {
@@ -38,14 +70,19 @@ export class Controls {
     if (!action || !this.enabled) return;
     e.preventDefault();
     if (e.repeat || this.keys.has(e.code)) return;
-    this.keys.add(e.code); this.press(action);
+    this.keys.add(e.code); this.press(action, 'key:' + e.code);
   }
   keyup(e: KeyboardEvent): void {
     const action = actionKeys(this.settings).find(k => this.settings.keys[k] === e.code || k === 'sprint' && /^Shift/.test(this.settings.keys[k]) && /^Shift/.test(e.code));
     this.keys.delete(e.code);
-    if (action) this.release(action);
+    if (action) this.release(action, 'key:' + e.code);
   }
-  press(action: ActionName): void {
+  press(action: ActionName, source: string): void {
+    const sources = this.sources.get(action) ?? new Set<string>();
+    if (sources.has(source)) return;
+    const alreadyHeld = sources.size > 0;
+    sources.add(source); this.sources.set(action, sources);
+    if (alreadyHeld) return;
     if (action === 'pause') { this.onPause(); return; }
     if (action === 'switch') {
       this.held.set(action, performance.now()); this.actions.push({ type: 'switch' }); return;
@@ -56,7 +93,12 @@ export class Controls {
       this.held.set(action, performance.now());
     }
   }
-  release(action: ActionName): void {
+  release(action: ActionName, source: string, cancelled = false): void {
+    const sources = this.sources.get(action);
+    if (!sources?.delete(source)) return;
+    if (sources.size) return;
+    this.sources.delete(action);
+    if (cancelled) { this.held.delete(action); if (action === 'pass') this.oneTwo = false; return; }
     if (!this.held.has(action)) return;
     if (action === 'switch') { this.held.delete(action); return; }
     const charge = Math.min(1, Math.max(0.13, (performance.now() - (this.held.get(action) ?? 0)) / 900));
@@ -68,12 +110,15 @@ export class Controls {
   }
   pollPad(): [number, number, boolean] {
     const pad = Array.from(navigator.getGamepads?.() || []).find(Boolean);
-    if (!pad) { if (this.padPrev.length) { this.padPrev = []; this.held.clear(); } return [0, 0, false]; }
     const map: Record<number, ActionName> = { 0: 'pass', 1: 'shoot', 2: 'lob', 3: 'through', 4: 'switch', 9: 'pause' };
+    if (!pad) {
+      for (const [index, action] of Object.entries(map)) this.release(action, 'pad:' + index, true);
+      this.padPrev = []; return [0, 0, false];
+    }
     for (const [index, action] of Object.entries(map)) {
       const i = Number(index), down = !!pad.buttons[i]?.pressed;
-      if (down && !this.padPrev[i]) this.press(action);
-      if (!down && this.padPrev[i]) this.release(action);
+      if (down && !this.padPrev[i]) this.press(action, 'pad:' + i);
+      if (!down && this.padPrev[i]) this.release(action, 'pad:' + i);
       this.padPrev[i] = down;
     }
     const dead = (n: number): number => Math.abs(n || 0) > 0.18 ? n : 0;
@@ -83,10 +128,10 @@ export class Controls {
     if (!this.enabled) return {};
     const keys = this.settings.keys, down = (action: ActionName): boolean => this.keys.has(keys[action]) || action === 'sprint' && [...this.keys].some(k => /^Shift/.test(k)) && /^Shift/.test(keys.sprint);
     const [px, pz, ps] = this.pollPad();
-    const x = Number(down('right')) - Number(down('left')) + px;
-    const z = Number(down('down')) - Number(down('up')) + pz;
+    const x = Number(down('right')) - Number(down('left')) + px + this.touchX;
+    const z = Number(down('down')) - Number(down('up')) + pz + this.touchZ;
     return { moveX: Math.max(-1, Math.min(1, x)), moveZ: Math.max(-1, Math.min(1, z)),
-      sprint: (this.settings.sprintToggle ? this.sprintLatch : down('sprint')) || ps,
+      sprint: (this.settings.sprintToggle ? this.sprintLatch : down('sprint')) || ps || this.touchSprint,
       contain: this.held.has('pass'), actions: this.actions.splice(0) };
   }
   get charge(): { action: ActionName; value: number } | null {

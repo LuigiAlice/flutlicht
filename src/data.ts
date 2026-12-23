@@ -1,4 +1,4 @@
-import type { ActionName, Club, Field, Settings } from './contracts.js';
+import type { ActionName, Club, Field, Quality, Settings } from './contracts.js';
 
 export const CLUBS: Club[] = [
   { id: 'hafen', name: 'Hafen 04', short: 'H04', color: '#087f80', trim: '#a8f3d9', dark: '#06494d', city: 'Hafenviertel' },
@@ -20,9 +20,10 @@ export const FORMATS: Record<number, Field> = {
 export const DEFAULT_KEYS: Record<ActionName, string> = { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', sprint: 'KeyE', pass: 'KeyS', shoot: 'KeyD', through: 'KeyW', lob: 'KeyA', switch: 'KeyQ', pause: 'Escape' };
 const LEGACY_KEYS: Omit<Record<ActionName, string>, 'lob'> = { up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD', sprint: 'ShiftLeft', pass: 'KeyJ', shoot: 'KeyK', through: 'KeyL', switch: 'KeyQ', pause: 'Escape' };
 export const ACTION_NAMES: Record<ActionName, string> = { up: 'Vorwärts', down: 'Rückwärts', left: 'Links', right: 'Rechts', sprint: 'Sprint', pass: 'Kurzpass / Stellen', shoot: 'Schuss / Erobern', through: 'Steilpass / Torwart', lob: 'Flanke / Grätsche', switch: 'Lauf starten / Wechseln', pause: 'Pause' };
-export const DEFAULT_SETTINGS: Settings = { keys: DEFAULT_KEYS, sprintToggle: false, sound: true, effectsVolume: 65, crowdVolume: 35, quality: 'high', cameraShake: false, passAssist: true };
+export const DEFAULT_SETTINGS: Settings = { keys: DEFAULT_KEYS, sprintToggle: false, sound: true, effectsVolume: 65, crowdVolume: 35, quality: 'high', cameraShake: false, passAssist: true, touchMode: 'auto' };
 
-export function readSettings(storage: Storage = globalThis.localStorage): Settings {
+export function readSettings(storage: Storage = globalThis.localStorage, defaultQuality: Quality = 'high'): Settings {
+  const defaults = { ...DEFAULT_SETTINGS, quality: defaultQuality };
   try {
     const saved = JSON.parse(storage.getItem('flutlicht.settings') || '{}') as Partial<Omit<Settings, 'keys'>> & { keys?: Partial<Record<ActionName, string>> };
     const oldKeys = saved.keys;
@@ -32,8 +33,9 @@ export function readSettings(storage: Storage = globalThis.localStorage): Settin
       const used = new Set(Object.entries(keys).filter(([action]) => action !== 'lob').map(([, code]) => code));
       keys.lob = ['KeyA', 'KeyC', 'KeyV', 'KeyB', 'KeyG'].find(code => !used.has(code)) ?? 'KeyR';
     }
-    return { ...DEFAULT_SETTINGS, ...saved, keys };
-  } catch { return { ...DEFAULT_SETTINGS, keys: { ...DEFAULT_KEYS } }; }
+    const touchMode = saved.touchMode === 'on' || saved.touchMode === 'off' ? saved.touchMode : 'auto';
+    return { ...defaults, ...saved, keys, touchMode };
+  } catch { return { ...defaults, keys: { ...DEFAULT_KEYS } }; }
 }
 export function saveSettings(settings: Settings, storage: Storage = globalThis.localStorage): void {
   try { storage.setItem('flutlicht.settings', JSON.stringify(settings)); } catch { /* Storage may be disabled. */ }

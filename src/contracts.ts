@@ -2,6 +2,7 @@ export type GameMode = 'training' | 'match';
 export type SetupMode = GameMode | 'cup';
 export type Difficulty = 'easy' | 'normal' | 'hard';
 export type Quality = 'high' | 'medium' | 'low';
+export type TouchMode = 'auto' | 'on' | 'off';
 export type Formation = '442' | '433';
 export type TacticStyle = 'defensive' | 'balanced' | 'attacking';
 export type ActionName = 'up' | 'down' | 'left' | 'right' | 'sprint' | 'pass' | 'shoot' | 'through' | 'lob' | 'switch' | 'pause';
@@ -15,6 +16,7 @@ export interface Field { count: number; length: number; width: number; goalWidth
 export interface Settings {
   keys: Record<ActionName, string>; sprintToggle: boolean; sound: boolean; effectsVolume: number;
   crowdVolume: number; quality: Quality; cameraShake: boolean; passAssist: boolean;
+  touchMode: TouchMode;
 }
 export interface Setup { mode: SetupMode; size: number; home: number; away: number; difficulty: Difficulty; formation: Formation; tactics: TacticStyle; awayKit: boolean }
 export interface MatchOptions {

@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#10171c">
   <title>Flutlicht · Spielzentrum</title>
   <link rel="icon" type="image/svg+xml" href="./public/favicon.svg">
@@ -59,6 +59,8 @@
           <div class="scene-tools">
             <span class="scene-chip" id="scene-chip">3D</span>
             <button type="button" class="scene-pause hidden" id="pause-button"><svg><use href="#i-pause"/></svg> Pause</button>
+            <button type="button" class="scene-fullscreen hidden" id="touch-settings" aria-label="Einstellungen" title="Einstellungen"><svg><use href="#i-settings"/></svg></button>
+            <button type="button" class="scene-fullscreen hidden" id="scene-reset" aria-label="Training zurücksetzen" title="Training zurücksetzen"><svg><use href="#i-reset"/></svg></button>
             <button type="button" class="scene-fullscreen" id="fullscreen-button" aria-label="Vollbild öffnen" title="Vollbild"><svg><use href="#i-fullscreen"/></svg></button>
           </div>
         </div>
@@ -78,6 +80,24 @@
         <div class="scene-message hidden" id="scene-message" role="status"></div>
         <canvas class="radar hidden" id="radar" width="336" height="208" aria-label="Spielübersicht"></canvas>
         <div class="webgl-error hidden" id="webgl-error">Die 3D-Ansicht benötigt WebGL 2. Bitte aktiviere die Hardwarebeschleunigung im Browser.</div>
+        <div class="touch-controls hidden" id="touch-controls" aria-label="Touch-Steuerung" role="group">
+          <div class="touch-deck-hint" aria-hidden="true">Querformat für mehr Spielfeld</div>
+          <div class="touch-movement">
+            <button class="touch-key touch-utility" type="button" data-touch="sprint" aria-label="Sprint ein- oder ausschalten" aria-pressed="false">Sprint</button>
+            <div class="touch-stick" id="touch-stick" role="group" aria-label="Bewegungsstick">
+              <span class="stick-axis" aria-hidden="true"></span><span class="stick-knob" aria-hidden="true"></span>
+            </div>
+          </div>
+          <div class="touch-actions">
+            <button class="touch-key touch-utility touch-switch" type="button" data-touch="switch" aria-label="Spieler wechseln oder Lauf starten">Wechsel</button>
+            <div class="touch-diamond">
+              <button class="touch-key touch-through" type="button" data-touch="through" aria-label="Steilpass oder Torwart herausrufen">Steil</button>
+              <button class="touch-key touch-lob" type="button" data-touch="lob" aria-label="Flanke oder Grätsche">Flanke</button>
+              <button class="touch-key touch-shoot" type="button" data-touch="shoot" aria-label="Schuss oder Ball erobern">Schuss</button>
+              <button class="touch-key touch-pass" type="button" data-touch="pass" aria-label="Pass oder Stellen">Pass</button>
+            </div>
+          </div>
+        </div>
       </div>
       <aside class="setup-panel" id="setup-panel" aria-label="Spielvorbereitung">
         <div class="panel-heading"><div><div class="section-kicker">DEIN SPIEL</div><h2>Vorbereitung</h2></div><svg class="panel-icon"><use href="#i-pitch"/></svg></div>
@@ -130,12 +150,14 @@
         <button id="all-controls" class="text-button" type="button">Alle Tasten <svg><use href="#i-arrow"/></svg></button>
       </div>
       <div class="controls-grid" id="controls-grid"></div>
+      <p class="touch-guide">Nutze links den Stick zum Laufen und Zielen. Rechts hältst du Pass, Schuss, Steilpass oder Flanke für mehr Kraft und lässt zum Spielen los. Sprint schaltest du mit einem Tipp um. Querformat bietet mehr Platz.</p>
     </section>
     <footer class="footer"><span>FLUTLICHT <b> / </b> VERSION 0.1</span><span>Lokale Spielversion <b>·</b> WebGL 2</span></footer>
   </main>
   <dialog id="help-dialog" class="modal">
     <div class="modal-head"><div><div class="section-kicker">EINGABE</div><h2>Steuerung</h2></div><button class="icon-button close-dialog" type="button" aria-label="Schließen"><svg><use href="#i-close"/></svg></button></div>
     <p class="modal-intro">Bewege und ziele mit den Richtungstasten. Die Steuerung wechselt automatisch zur passenden Figur. Halte Pass, Schuss oder Flanke für mehr Kraft gedrückt und lasse die Taste los. Mit der Wechseltaste wechselst du ohne Ballbesitz manuell. Bei Ballbesitz startest du einen Mitspieler. Zusammen mit Kurzpass läuft der Passgeber nach.</p>
+    <p class="modal-hint">Auf Touch-Geräten steuerst du mit dem linken Stick und den Tasten rechts. Pass, Schuss, Steilpass und Flanke reagieren beim Loslassen. Sprint lässt sich antippen.</p>
     <div id="key-list" class="key-list"></div>
     <p class="modal-hint">Controller werden automatisch erkannt. Linker Stick bewegt, untere Taste passt, rechte schießt, obere spielt steil, linke flankt oder grätscht. Die linke Schultertaste startet einen Lauf oder wechselt den Spieler.</p>
     <div class="modal-actions"><button class="secondary-button close-dialog" type="button">Schließen</button><button class="secondary-button" id="reset-keys" type="button">Tasten zurücksetzen</button></div>
@@ -147,6 +169,7 @@
       <label class="option"><span>Effekte</span><input id="opt-effects" type="range" min="0" max="100"></label>
       <label class="option"><span>Publikum</span><input id="opt-crowd" type="range" min="0" max="100"></label>
       <label class="option"><span>Grafikqualität</span><select id="opt-quality"><option value="high">Hoch</option><option value="medium">Mittel</option><option value="low">Reduziert</option></select></label>
+      <label class="option"><span>Touch-Steuerung</span><select id="opt-touch"><option value="auto">Automatisch</option><option value="on">Ein</option><option value="off">Aus</option></select></label>
       <label class="option"><span>Sprint als Schalter</span><input id="opt-sprint" type="checkbox"></label>
       <label class="option"><span>Passhilfe</span><input id="opt-assist" type="checkbox"></label>
       <label class="option"><span>Kamerawackeln</span><input id="opt-shake" type="checkbox"></label>

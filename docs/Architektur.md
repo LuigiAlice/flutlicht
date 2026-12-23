@@ -10,6 +10,7 @@
 | `src/tactics.ts` | Mannschaftspositionen, Pressing, Absicherung und Unterstützung |
 | `src/stadium.ts` | Three.js-Szene, Figuren, Kamera, Stadion und Qualitätseinstellungen |
 | `src/controls.ts` | Tastatur, Gamepad, Eingabepuffer und synthetischer Ton |
+| `src/touch-controls.ts` | Mehrfinger-Eingaben, virtueller Stick und Touch-Tasten |
 | `src/cup.ts` | Pokalbaum, lokale Speicherung und Elfmeterschießen |
 | `src/diagnostics.ts` | Bildzeitmessung, geführter Dauerlasttest und lokaler JSON-Export |
 | `src/main.ts` | Oberfläche, Zustandswechsel, Zeitschleife und Ereignisse |
