@@ -16,6 +16,7 @@
   -webkit-font-smoothing: antialiased;
 }
 * { box-sizing: border-box; }
+html, body { touch-action: pan-x pan-y; }
 body {
   margin: 0;
   min-width: 320px;
@@ -387,4 +388,7 @@ body.touch-playing { overflow: hidden; overscroll-behavior: none; }
 }
 @media (orientation: portrait) and (max-height: 520px) {
   .touch-deck-hint { display: none; }
+}
+@media (any-pointer: coarse) {
+  select, input { font-size: 16px !important; }
 }

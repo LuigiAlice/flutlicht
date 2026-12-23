@@ -199,6 +199,12 @@ try {
     if (touchReady) break;
   }
   assert.ok(touchReady, 'Mobile Spielansicht fehlt');
+  const scale = (): Promise<number> => client!.evaluate<number>('window.visualViewport?.scale ?? 1');
+  const initialScale = await scale();
+  await client.send('Input.synthesizePinchGesture', { x: 195, y: 200, scaleFactor: 1.6, relativeSpeed: 600, gestureSourceType: 'touch' });
+  await delay(200);
+  assert.ok(Math.abs(await scale() - initialScale) < 0.01, 'Touch-Geste hat die Browser-Skalierung verändert');
+  assert.ok(await client.evaluate<boolean>("parseFloat(getComputedStyle(document.querySelector('#format')).fontSize) >= 16"), 'Mobile Auswahlfelder können Browser-Zoom auslösen');
   await client.click('[data-mode="training"]'); await client.click('#start-button');
   assert.equal(await client.evaluate<boolean>("document.body.classList.contains('touch-playing') && !document.querySelector('#touch-controls').classList.contains('hidden')"), true);
   if (process.env.SMOKE_TOUCH_SCREENSHOT) {

@@ -39,3 +39,5 @@ Bei eigenem Ballbesitz übernimmt die Steuerung den Ballführer. Bei einem Pass 
 ## D10 · Touch-Steuerung
 
 Ein virtueller Stick und getrennte Aktionstasten liefern dieselben Eingaben wie Tastatur und Gamepad. Mehrere Finger können gleichzeitig laufen und eine Aktion laden. Sprint wird per Tipp umgeschaltet. Die Touch-Ansicht wird auf Geräten mit Touch automatisch aktiviert und lässt sich in den Einstellungen überschreiben. Im Hochformat erhält der Stick einen eigenen Bereich unter dem Spielfeld.
+
+Touch-Gesten verändern die Browser-Skalierung nicht. Die Seite begrenzt den Viewport, erlaubt in Menüs weiterhin Scrollen und unterbindet Pinch-Gesten auch in Safari. Auswahlfelder verwenden auf Touch-Geräten eine Schriftgröße von mindestens 16 Pixeln.

@@ -25,6 +25,13 @@ function $(id: string): HTMLElement {
 }
 const show = (el: HTMLElement, visible = true): void => { el.classList.toggle('hidden', !visible); };
 const icon = (name: string): string => `<svg aria-hidden="true"><use href="#i-${name}"/></svg>`;
+// Safari exposes pinch gestures separately from Pointer Events.
+for (const type of ['gesturestart', 'gesturechange', 'gestureend']) {
+  document.addEventListener(type, event => { if (event.cancelable) event.preventDefault(); }, { passive: false });
+}
+document.addEventListener('touchmove', event => {
+  if (event.touches.length > 1 && event.cancelable) event.preventDefault();
+}, { passive: false });
 const coarsePointer = window.matchMedia('(pointer: coarse)');
 const anyCoarsePointer = window.matchMedia('(any-pointer: coarse)');
 const touchDevice = useTouchControls('auto', coarsePointer.matches || anyCoarsePointer.matches, navigator.maxTouchPoints || 0, window.innerWidth);
