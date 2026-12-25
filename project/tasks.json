@@ -147,10 +147,124 @@
         "T01"
       ],
       "acceptance": [
-        "Acht echte LaLiga-Vereine mit eigenen Stadien und je 14 Kadernamen verwenden.",
+        "20 LaLiga-Vereine der Saison 2025/26 mit je 14 ausgewählten Kadernamen verwenden.",
         "Die Namen im Spiel und bei Auswechslungen anzeigen."
       ],
-      "evidence": "49 Tests einschließlich Kaderprüfung und Chrome-Smoke-Test mit Pokal und Auswechslungen bestanden."
+      "evidence": "20 Vereine mit je 14 ausgewählten Namen und Quellen dokumentiert; Kaderprüfung, 64 Tests und Chrome-Smoke mit Wechseln bestanden."
+    },
+    {
+      "id": "T12",
+      "title": "Touch-Aktionen an Ballbesitz und Standards anpassen",
+      "status": "done",
+      "execution": "agent",
+      "dependsOn": [
+        "T01"
+      ],
+      "acceptance": [
+        "Angriff und Abwehr verständlich beschriften und beim Halten stabil anzeigen.",
+        "Zwei Größen und Spiegelung speichern. Mehrfingerbedienung und Standards in beiden Ausrichtungen testen."
+      ],
+      "evidence": "Touch-Aktionslabels, Größen und Spiegelung; 64 Tests und Chrome-Smoke mit emulierter Hoch- und Querformatbedienung bestanden. T14 bleibt für reale Geräte offen."
+    },
+    {
+      "id": "T13",
+      "title": "Kamerastufen und Vorschau des Spielerwechsels ergänzen",
+      "status": "done",
+      "execution": "agent",
+      "dependsOn": [
+        "T01"
+      ],
+      "acceptance": [
+        "Drei Kamerastufen speichern und Browser-Zoom unverändert lassen.",
+        "Vorschau mit manueller Wahl abgleichen. Steilpass, abgefälschte Flanke und Abpraller testen."
+      ],
+      "evidence": "Drei gespeicherte Kamerastufen, unveränderter Browserzoom und Q-Vorschau sind getestet; Abpraller und abgefälschte Pässe sind reproduzierbar geprüft. Chrome-Smoke und 64 Tests bestanden."
+    },
+    {
+      "id": "T14",
+      "title": "Touch und Spielerwahl auf echten Geräten abnehmen",
+      "status": "in_progress",
+      "execution": "human",
+      "dependsOn": [
+        "T12",
+        "T13"
+      ],
+      "acceptance": [
+        "Handy und Tablet in beiden Ausrichtungen prüfen.",
+        "Drei neue Personen schließen je eine Partie ohne Eingabeblockade ab. Hilfebedarf und Beobachtungen protokollieren."
+      ],
+      "progress": "Chrome mit emulierter Touch-Eingabe und Zoomschutz in Hoch- und Querformat geprüft. Reale Geräte und drei neue Testpersonen stehen noch aus."
+    },
+    {
+      "id": "T15",
+      "title": "Passrichtung und Kraft im Training sichtbar machen",
+      "status": "done",
+      "execution": "agent",
+      "dependsOn": [
+        "T01"
+      ],
+      "acceptance": [
+        "Passhilfe mit festen Startpositionen vergleichen.",
+        "Pässe in den Lauf und Abfangen reproduzierbar prüfen."
+      ],
+      "evidence": "Trainingsanzeige zeigt Zielrichtung und Kraft; Passhilfe, Laufpass und Abfangen reproduzierbar getestet. 64 Tests bestanden."
+    },
+    {
+      "id": "T16",
+      "title": "Pressing, Konter und Ballbesitz als Gegnerprofile entwickeln",
+      "status": "done",
+      "execution": "agent",
+      "dependsOn": [
+        "T15"
+      ],
+      "acceptance": [
+        "Je Profil zehn gleiche Szenarien auswerten. Pressinghöhe, Raumgewinn und Passwahl vergleichen.",
+        "Gleiche physikalische Grenzen für beide Mannschaften prüfen."
+      ],
+      "evidence": "Drei Gegnerprofile wurden in zehn identischen Szenarien verglichen; Laufwege, Pressing und Passwahl unterscheiden sich, Tempogrenzen bleiben gleich. 64 Tests bestanden."
+    },
+    {
+      "id": "T17",
+      "title": "Überspringbare Torwiederholung ergänzen",
+      "status": "done",
+      "execution": "agent",
+      "dependsOn": [
+        "T01"
+      ],
+      "acceptance": [
+        "Sechs Sekunden begrenzt puffern. Torschütze und Minute anzeigen.",
+        "Abschalten und Überspringen mit allen Eingabearten prüfen. Uhr und Ergebnis bleiben unverändert."
+      ],
+      "evidence": "Wiederholungspuffer auf sechs Sekunden begrenzt; Torschütze und Minute angezeigt. Abschalten, Spielstand/Uhr und Tastatur-, Touch- sowie Gamepad-Überspringen geprüft. 64 Tests bestanden."
+    },
+    {
+      "id": "T18",
+      "title": "Lokale Mini-Liga mit acht Vereinen umsetzen",
+      "status": "done",
+      "execution": "agent",
+      "dependsOn": [
+        "T09",
+        "T11"
+      ],
+      "acceptance": [
+        "Sieben Spieltage und 28 eindeutige Paarungen prüfen. Tabelle und simulierte Ergebnisse testen.",
+        "Nach Neuladen keine doppelte Wertung. Pokalstand bleibt erhalten."
+      ],
+      "evidence": "Mini-Liga mit 7 Spieltagen und 28 Paarungen, deterministischen Ergebnissen, Tabelle und lokaler Speicherung getestet; Chrome zeigt den 8-Team-Modus. Pokal bleibt getrennt."
+    },
+    {
+      "id": "T19",
+      "title": "Liga auf 20 Vereine erweitern",
+      "status": "done",
+      "execution": "agent",
+      "dependsOn": [
+        "T18"
+      ],
+      "acceptance": [
+        "Saison einheitlich belegen und 38 Spieltage mit 380 Begegnungen testen.",
+        "Vorhandene Spielstände migrieren und Acht-Team-Pokal erhalten."
+      ],
+      "evidence": "20 Clubs mit 2025/26-Saisondaten, 38 Spieltage und 380 Begegnungen; Ergebnisübernahme und Heim/Auswärtsrichtung migriert. Chrome prüft direkten Vollstart, Mini-Modus und Tabellen."
     }
   ]
 }

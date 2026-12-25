@@ -3,6 +3,11 @@ import type { Action, ActionName, Input, Settings } from './contracts.js';
 
 const actionKeys = (settings: Settings): ActionName[] => Object.keys(settings.keys) as ActionName[];
 
+export function chargeDetails(moveX: number, moveZ: number, charge: number): { direction: string; power: number } {
+  const direction = Math.hypot(moveX, moveZ) < 0.12 ? 0 : (Math.round(Math.atan2(moveZ, moveX) / (Math.PI / 4)) + 8) % 8;
+  return { direction: ['Vorwärts', 'Vorwärts rechts', 'Rechts', 'Rückwärts rechts', 'Rückwärts', 'Rückwärts links', 'Links', 'Vorwärts links'][direction], power: Math.round(Math.max(0, Math.min(1, charge)) * 100) };
+}
+
 export class Controls {
   settings: Settings;
   onPause: () => void;

@@ -1,10 +1,14 @@
 export type GameMode = 'training' | 'match';
-export type SetupMode = GameMode | 'cup';
+export type SetupMode = GameMode | 'cup' | 'league';
 export type Difficulty = 'easy' | 'normal' | 'hard';
 export type Quality = 'high' | 'medium' | 'low';
 export type TouchMode = 'auto' | 'on' | 'off';
+export type CameraView = 'near' | 'standard' | 'wide';
+export type TouchButtonSize = 'standard' | 'large';
+export type TouchHand = 'right' | 'left';
 export type Formation = '442' | '433';
 export type TacticStyle = 'defensive' | 'balanced' | 'attacking';
+export type OpponentProfile = 'pressing' | 'counter' | 'possession';
 export type ActionName = 'up' | 'down' | 'left' | 'right' | 'sprint' | 'pass' | 'shoot' | 'through' | 'lob' | 'switch' | 'pause';
 export type GameAction = 'pass' | 'shoot' | 'through' | 'lob' | 'switch' | 'reset';
 export type Phase = 'playing' | 'goal' | 'restart' | 'halftime' | 'finished';
@@ -16,11 +20,11 @@ export interface Field { count: number; length: number; width: number; goalWidth
 export interface Settings {
   keys: Record<ActionName, string>; sprintToggle: boolean; sound: boolean; effectsVolume: number;
   crowdVolume: number; quality: Quality; cameraShake: boolean; passAssist: boolean;
-  touchMode: TouchMode;
+  touchMode: TouchMode; cameraView: CameraView; touchButtonSize: TouchButtonSize; touchHand: TouchHand; replayEnabled: boolean;
 }
-export interface Setup { mode: SetupMode; size: number; home: number; away: number; difficulty: Difficulty; formation: Formation; tactics: TacticStyle; awayKit: boolean }
+export interface Setup { mode: SetupMode; size: number; home: number; away: number; difficulty: Difficulty; formation: Formation; tactics: TacticStyle; opponentProfile: OpponentProfile; awayKit: boolean }
 export interface MatchOptions {
-  mode: GameMode; size: number; home: number; away: number; difficulty: Difficulty; passAssist: boolean; formation: Formation; tactics: TacticStyle; awayKit: boolean;
+  mode: GameMode; size: number; home: number; away: number; difficulty: Difficulty; passAssist: boolean; formation: Formation; tactics: TacticStyle; opponentProfile: OpponentProfile; replayEnabled: boolean; awayKit: boolean;
 }
 export interface Position { x: number; z: number }
 export interface FormationPosition extends Position { keeper: boolean }
@@ -42,6 +46,11 @@ export type Restart = { type: 'training' } | (Position & { type: Exclude<Restart
 export interface PendingPass { from: number; team: number; target: number; offside: boolean; offsidePlayers?: number[] }
 export interface CupFixture { teams: [number, number]; score: [number, number] | null; winner: number | null }
 export interface Cup { home: number; size: number; round: number; rounds: CupFixture[][]; finished: boolean; champion: number | null }
+export interface LeagueFixture { teams: [string, string]; score: [number, number] | null }
+export interface League { version: 1; season: string; teamIds: string[]; userTeam: string; size: number; round: number; rounds: LeagueFixture[][]; finished: boolean }
+export interface ReplayPlayer { id: number; x: number; z: number; angle: number; pose: Pose; poseTime: number }
+export interface ReplayFrame { elapsed: number; ball: Ball; players: ReplayPlayer[] }
+export interface GoalReplay { scorer: string; minute: number; frames: ReplayFrame[] }
 export interface PlayerAnimation {
   legs: { leg: import('../vendor/three.module.min.js').Group; knee: import('../vendor/three.module.min.js').Group }[];
   arms: import('../vendor/three.module.min.js').Group[];

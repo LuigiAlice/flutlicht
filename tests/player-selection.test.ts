@@ -75,6 +75,26 @@ test('Pass bleibt beim Empfänger und abgefangener Pass löst die Abwehrwahl aus
   assert.equal(match.controlled, defender.id);
 });
 
+test('Wechselvorschau entspricht Q und ersetzt unerreichbare Empfänger bei Abprallern', () => {
+  const { match, outfield, opponent } = setup();
+  Object.assign(opponent, { x: 0, z: 0, vx: 0, vz: 0 });
+  Object.assign(match.ball, { owner: opponent.id, x: 0, z: 0, vx: 0, vz: 0 });
+  match.controlled = outfield[2].id;
+  const suggested = match.suggestedControlledPlayer;
+  assert.notEqual(suggested, null);
+  match.switchPlayer();
+  assert.equal(match.controlled, suggested);
+
+  const lostReceiver = outfield[0];
+  lostReceiver.substituted = true;
+  match.pendingPass = { from: opponent.id, team: 0, target: lostReceiver.id, offside: false };
+  Object.assign(match.ball, { owner: null, x: 0, z: 0, y: 1.2, vx: 4, vz: 5, vy: -2 });
+  const reboundChoice = match.suggestedControlledPlayer;
+  assert.ok(reboundChoice !== null && match.active(0).some(player => player.id === reboundChoice));
+  match.updateControlledPlayer();
+  assert.ok(match.active(0).some(player => player.id === match.controlled));
+});
+
 test('Ausgeschlossene Spieler werden übersprungen und KI-Simulation bleibt unberührt', () => {
   const { match, outfield, opponent } = setup();
   Object.assign(opponent, { x: 0, z: 0, vx: 0, vz: 0 });

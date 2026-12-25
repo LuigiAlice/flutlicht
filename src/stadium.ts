@@ -1,6 +1,6 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { BALL_RADIUS, POSE_SECONDS, type Match } from './simulation.js';
-import type { Club, Field, Player, PlayerAnimation, Settings } from './contracts.js';
+import type { Club, Field, Player, PlayerAnimation, ReplayFrame, Settings } from './contracts.js';
 
 type Vec3 = [number, number, number];
 
@@ -14,10 +14,11 @@ const mat = (color: string, options: THREE.MaterialParameters = {}): THREE.MeshS
 const concrete = mat('#263846'), edge = mat('#435765'), steel = mat('#344b5a', { metalness: 0.5, roughness: 0.52 });
 const dark = mat('#15242f'), white = mat('#e0e8d9'), trim = mat('#9bb5b8');
 const neon = new THREE.MeshBasicMaterial({ color: '#e5ff78' });
+const previewNeon = new THREE.MeshBasicMaterial({ color: '#75d9ff', transparent: true, opacity: 0.75 });
 const glow = new THREE.MeshStandardMaterial({ color: '#e4fbff', emissive: '#b8eeff', emissiveIntensity: 2.7 });
 const lineMat = new THREE.MeshBasicMaterial({ color: '#c4ddcb', transparent: true, opacity: 0.86 });
 const netMat = new THREE.LineBasicMaterial({ color: '#d3e6e1', transparent: true, opacity: 0.42 });
-const sharedMaterials = new Set<THREE.Material>([concrete, edge, steel, dark, white, trim, neon, glow, lineMat, netMat]);
+const sharedMaterials = new Set<THREE.Material>([concrete, edge, steel, dark, white, trim, neon, previewNeon, glow, lineMat, netMat]);
 
 function mesh(parent: THREE.Object3D, geometry: THREE.BufferGeometry, material: THREE.Material, x = 0, y = 0, z = 0, shadow = false): THREE.Mesh {
   const m = new THREE.Mesh(geometry, material);
@@ -185,7 +186,7 @@ export class Stadium {
     const geometries = new Set<THREE.BufferGeometry>(), materials = new Set<THREE.Material>();
     model.traverse(obj => {
       if (obj.geometry && ![boxGeo, sphereGeo, cylGeo].includes(obj.geometry)) geometries.add(obj.geometry);
-      if (obj.material && obj.material !== neon) materials.add(obj.material);
+      if (obj.material && !sharedMaterials.has(obj.material)) materials.add(obj.material);
     });
     geometries.forEach(g => g.dispose());
     materials.forEach(m => { m.map?.dispose(); m.dispose(); });
@@ -443,24 +444,27 @@ export class Stadium {
     root.userData.shirtNumber = p.shirtNumber || p.index + 1;
     this.actors.add(root); return root;
   }
-  sync(match: Match, dt: number, preview = false, alpha = 1): void {
+  sync(match: Match, dt: number, preview = false, alpha = 1, replay?: ReplayFrame): void {
     this.setField(match.field, match.clubs[0]);
     const ids = new Set(match.active().map(p => p.id));
+    const suggestedPlayer = match.suggestedControlledPlayer;
+    const replayPlayers = replay ? new Map(replay.players.map(player => [player.id, player])) : null;
     for (const [id, model] of this.models) if (!ids.has(id)) { this.removeModel(model); this.models.delete(id); }
     for (const p of match.active()) {
       if (this.models.has(p.id) && this.models.get(p.id)!.userData.shirtNumber !== (p.shirtNumber || p.index + 1)) {
         this.removeModel(this.models.get(p.id)!); this.models.delete(p.id);
       }
       if (!this.models.has(p.id)) this.models.set(p.id, this.makePlayer(p, match.clubs[p.team]));
-      const m = this.models.get(p.id)!, speed = Math.hypot(p.vx, p.vz), data = m.userData as unknown as PlayerAnimation;
+      const m = this.models.get(p.id)!, shown = replayPlayers?.get(p.id), speed = shown ? 0 : Math.hypot(p.vx, p.vz), data = m.userData as unknown as PlayerAnimation;
       const previous = match.previousPlayers.get(p.id) || p;
-      const x = previous.x + (p.x - previous.x) * alpha, z = previous.z + (p.z - previous.z) * alpha;
-      const turn = Math.atan2(Math.sin(p.angle - previous.angle), Math.cos(p.angle - previous.angle));
-      const pose = p.pose === 'idle' ? 0 : Math.sin(Math.PI * (1 - p.poseTime / POSE_SECONDS[p.pose]));
+      const x = shown?.x ?? previous.x + (p.x - previous.x) * alpha, z = shown?.z ?? previous.z + (p.z - previous.z) * alpha;
+      const shownAngle = shown?.angle ?? p.angle, shownPose = shown?.pose ?? p.pose, shownPoseTime = shown?.poseTime ?? p.poseTime;
+      const turn = Math.atan2(Math.sin(shownAngle - previous.angle), Math.cos(shownAngle - previous.angle));
+      const pose = shownPose === 'idle' ? 0 : Math.sin(Math.PI * (1 - shownPoseTime / POSE_SECONDS[shownPose]));
       m.rotation.order = 'YXZ';
-      m.position.set(x, 0.03 + (p.pose === 'save' ? pose * 0.24 : 0), z);
+      m.position.set(x, 0.03 + (shownPose === 'save' ? pose * 0.24 : 0), z);
       m.rotation.y = -(previous.angle + turn * alpha);
-      m.rotation.z = p.pose === 'save' ? pose * 0.65 * (p.index % 2 ? 1 : -1) : p.pose === 'slide' ? pose * 1.12 : 0;
+      m.rotation.z = shownPose === 'save' ? pose * 0.65 * (p.index % 2 ? 1 : -1) : shownPose === 'slide' ? pose * 1.12 : 0;
       data.marker.rotation.z = -m.rotation.z;
       data.walk += dt * (2.1 + speed * 2.5);
       const swing = Math.min(0.9, speed * 0.16) * Math.sin(data.walk * 2);
@@ -468,25 +472,29 @@ export class Stadium {
       data.legs[0].knee.rotation.z = Math.max(0, -swing) * 0.65;
       data.legs[1].knee.rotation.z = Math.max(0, swing) * 0.65;
       data.arms[0].rotation.z = -swing * 0.7; data.arms[1].rotation.z = swing * 0.7;
-      if (p.pose === 'pass' || p.pose === 'shoot' || p.pose === 'tackle') {
-        data.legs[1].leg.rotation.z += pose * (p.pose === 'shoot' ? 1.18 : 0.78);
+      if (shownPose === 'pass' || shownPose === 'shoot' || shownPose === 'tackle') {
+        data.legs[1].leg.rotation.z += pose * (shownPose === 'shoot' ? 1.18 : 0.78);
         data.legs[1].knee.rotation.z -= pose * 0.2;
         data.arms[0].rotation.z -= pose * 0.48;
       }
-      if (p.pose === 'slide') {
+      if (shownPose === 'slide') {
         data.legs[0].leg.rotation.z += pose * 0.4; data.legs[1].leg.rotation.z += pose * 0.38;
         data.legs[0].knee.rotation.z += pose * 0.6;
         data.arms[0].rotation.z -= pose * 0.5; data.arms[1].rotation.z -= pose * 0.4;
       }
-      if (p.pose === 'save') {
+      if (shownPose === 'save') {
         data.arms[0].rotation.z = pose * 1.65; data.arms[1].rotation.z = pose * 1.65;
       }
       data.upper.rotation.z = -Math.min(0.12, speed * 0.018) - pose * 0.12;
-      data.marker.visible = p.id === match.controlled;
+      const selected = p.id === match.controlled;
+      const suggested = p.id === suggestedPlayer;
+      data.marker.visible = selected || suggested;
+      data.marker.children[0].material = selected ? neon : previewNeon;
+      data.marker.children[1].visible = selected;
       data.marker.children[1].position.y = 2.23 + Math.sin(data.walk * 0.7) * 0.035;
     }
-    const b = match.ball, prev = match.previousBall;
-    const bx = prev.x + (b.x - prev.x) * alpha, bz = prev.z + (b.z - prev.z) * alpha, by = prev.y + (b.y - prev.y) * alpha;
+    const b = replay?.ball ?? match.ball, prev = replay ? replay.ball : match.previousBall;
+    const bx = replay ? b.x : prev.x + (b.x - prev.x) * alpha, bz = replay ? b.z : prev.z + (b.z - prev.z) * alpha, by = replay ? b.y : prev.y + (b.y - prev.y) * alpha;
     this.ballGroup.position.set(bx, by + 0.02, bz);
     this.ballGroup.rotation.x += b.vz * dt / BALL_RADIUS; this.ballGroup.rotation.z -= b.vx * dt / BALL_RADIUS;
     this.ballShadow.position.set(bx, 0.05, bz); this.ballShadow.material.opacity = 0.32 / Math.max(1, by);
@@ -504,7 +512,9 @@ export class Stadium {
     if (!this.cameraReady) { this.camTarget.copy(target); this.cameraReady = true; }
     this.camTarget.lerp(target, 1 - Math.exp(-dt * 3.5));
     const wide = preview ? clamp(1.9 / aspect, 0.92, 1) : clamp(1.8 / aspect, 0.9, 1);
+    const cameraViewScale = this.settings.cameraView === 'near' ? 0.84 : this.settings.cameraView === 'wide' ? 1.22 : 1;
     const desiredZoom = (preview ? scale : Math.min(scale * 0.91, f.count === 11 ? 1.8 : 1.5)) * fit * wide *
+      (preview ? 1 : cameraViewScale) *
       (preview ? 1 : inAttack ? 1.04 : Math.abs(b.vx) > 5 ? 1.13 : 1);
     if (preview || !this.cameraReady) this.cameraZoom = desiredZoom;
     else this.cameraZoom += (desiredZoom - this.cameraZoom) * (1 - Math.exp(-dt * 2.2));

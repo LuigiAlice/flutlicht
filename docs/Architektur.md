@@ -12,6 +12,7 @@
 | `src/controls.ts` | Tastatur, Gamepad, Eingabepuffer und synthetischer Ton |
 | `src/touch-controls.ts` | Mehrfinger-Eingaben, virtueller Stick und Touch-Tasten |
 | `src/cup.ts` | Pokalbaum, lokale Speicherung und Elfmeterschießen |
+| `src/league.ts` | Saisonspielplan, simulierte Ergebnisse, Tabelle und lokale Liga-Migration |
 | `src/diagnostics.ts` | Bildzeitmessung, geführter Dauerlasttest und lokaler JSON-Export |
 | `src/main.ts` | Oberfläche, Zustandswechsel, Zeitschleife und Ereignisse |
 | `scripts/` | Entwicklungsserver, Build, Browserprüfung, Aufgabenverwaltung und Releaseprüfung |
@@ -21,7 +22,7 @@
 
 Der Eingabepuffer liefert pro Simulationsschritt eine Eingabe. Die Simulation aktualisiert den unabhängigen Ball und die Spieler. Ereignisse steuern Anzeigen und Ton. Die Darstellung liest den Spielstand und rendert ihn mit WebGL 2.
 
-Die Spielphasen sind `playing`, `goal`, `restart`, `halftime` und `finished`. Pause ist ein separates Flag. Der Browser setzt bei Fokusverlust die Eingaben zurück und pausiert eine laufende Partie.
+Die Spielphasen sind `playing`, `goal`, `restart`, `halftime` und `finished`. Pause ist ein separates Flag. Der Browser setzt bei Fokusverlust die Eingaben zurück und pausiert eine laufende Partie. Liga und Pokal sind getrennte lokale Spielstände. Die Liga verwendet stabile Vereinskennungen; der erste Saisonabschnitt läuft mit acht Teams, die Erweiterung auf 20 erhält bereits gespeicherte Ergebnisse.
 
 Die Mannschaftsziele werden gemeinsam berechnet und kurz zwischengespeichert. Spielweise und Ballbesitz beeinflussen Breite, Tiefe, Pressing und Unterstützung. Wechsel ersetzen bei einer Unterbrechung einen Spieler durch eine neue Spielidentität. Ballannahme, Drall und Grätschen werden in der Simulation berechnet und in der Szene dargestellt.
 

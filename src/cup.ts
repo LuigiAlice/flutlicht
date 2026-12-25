@@ -15,7 +15,7 @@ export function saveCup(cup: Cup | null, storage: Storage = globalThis.localStor
   } catch { /* Storage is optional. */ }
 }
 export function createCup(home: number, size = 3): Cup {
-  const others = CLUBS.map((_, i) => i).filter(i => i !== home);
+  const others = CLUBS.slice(0, 8).map((_, i) => i).filter(i => i !== home);
   // A fixed draw makes the first round reproducible.
   const order = [home, ...others];
   const pairs: CupFixture[] = [];

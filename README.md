@@ -1,6 +1,6 @@
 # Flutlicht
 
-Ein lokales 3D-Fußballspiel für den Browser mit Trainingsplatz, Schnellspiel und einem Pokal für acht [LaLiga-Vereine](https://www.laliga.com/laliga-easports/clubes) mit jeweils 14 ausgewählten Spielern der Saison 2025/26. Rückennummern, Wappen und Trikots sind spielintern gestaltet. Die Simulation und alle eigenen Werkzeuge sind in TypeScript geschrieben.
+Ein lokales 3D-Fußballspiel für den Browser mit Trainingsplatz, Schnellspiel, Pokal und einer lokalen Liga mit 20 [LaLiga-Vereinen](https://www.laliga.com/laliga-easports/clubes). Im Ligamenü kannst du mit jedem Verein direkt die volle Saison 2025/26 starten. Alternativ beginnst du mit einem der ersten acht Vereine in einer Mini-Liga und übernimmst ihre Ergebnisse nach sieben Spieltagen in die volle Liga. Für jeden Verein sind 14 ausgewählte Spielernamen hinterlegt. Rückennummern, Wappen und Trikots sind spielintern gestaltet. Die Simulation und alle eigenen Werkzeuge sind in TypeScript geschrieben.
 
 Die Webfassung wird über [GitHub Pages](https://luigialice.github.io/flutlicht/) bereitgestellt.
 
@@ -28,13 +28,15 @@ Danach [http://127.0.0.1:5173](http://127.0.0.1:5173) öffnen. Für die 3D-Ansic
 | Mitspieler starten / Spieler wechseln | Q |
 | Pause | Esc |
 
-Die Belegung orientiert sich am Tastaturmodus von FIFA/EA SPORTS FC. Eine vollständige offizielle Tastenliste für FC 26 wurde nicht bestätigt. Pass, Schuss und Flanke können für mehr Kraft gehalten werden. Tastaturbelegung, Passhilfe, Ton und Grafikqualität lassen sich im Menü ändern. Standard-Gamepads werden automatisch erkannt. Einstellungen und Pokalfortschritt bleiben im lokalen Browserspeicher.
+Die Belegung orientiert sich am Tastaturmodus von FIFA/EA SPORTS FC. Eine vollständige offizielle Tastenliste für FC 26 wurde nicht bestätigt. Pass, Schuss und Flanke können für mehr Kraft gehalten werden. Tastaturbelegung, Passhilfe, Ton und Grafikqualität lassen sich im Menü ändern. Standard-Gamepads werden automatisch erkannt. Einstellungen, Pokal und Liga bleiben getrennt im lokalen Browserspeicher.
 
 Auf Handy und Tablet erscheint während des Spiels automatisch die Touch-Steuerung. Links bewegt der Stick die Figur und zielt. Rechts hältst du die gewünschte Aktion für mehr Kraft und lässt sie zum Ausführen los. Sprint lässt sich antippen. Die Wechseltaste startet einen Lauf oder wechselt die Figur. Querformat bietet mehr Platz. Unter Einstellungen kannst du Touch ein- oder ausschalten. Bei schwacher Grafikleistung hilft die Qualitätsstufe „Reduziert“.
 
 Pinch- und Doppeltipp-Zoom sind auf der Seite für Touch-Eingaben deaktiviert. Die Menüs lassen sich weiterhin scrollen.
 
 Im Menü lässt sich die Spielweise wählen. Während einer Pause kannst du sie ändern. Im Großfeld können bis zu drei Wechsel für die nächste Unterbrechung vorgemerkt werden. Standards zeigen die passende Aktion direkt im Spielfeld an.
+
+Im Ligamodus kannst du jeden Verein direkt in die doppelte Saison mit 20 Teams und 38 Spieltagen setzen. Alternativ spielst du zunächst eine einfache Runde mit acht Teams. Nach sieben Spieltagen kannst du die gespeicherten Ergebnisse in die volle Saison übernehmen. Die übrigen Partien werden reproduzierbar simuliert. Tabelle, Spieltag und Ergebnisse werden lokal gesichert.
 
 Die Steuerung wechselt automatisch zum eigenen Ballführer, zum Passempfänger oder zum geeigneten Verteidiger. Der Marker zeigt die gesteuerte Figur. Ohne eigenen Ballbesitz kannst du mit Q auch manuell wechseln. Bei eigenem Ballbesitz startet Q einen Mitspieler. Q zusammen mit S lässt den Passgeber nachlaufen.
 
@@ -83,7 +85,11 @@ npm run ai:run
 
 `ai:next` startet einen Lauf für die nächste ausführbare KI-Aufgabe. `ai:run` bearbeitet bis zu zehn Aufgaben nacheinander und stoppt, sobald dieselbe Aufgabe offen bleibt. Aufgaben mit erforderlicher Handprüfung bleiben im Register sichtbar. Die Befehle nutzen den konfigurierten KI-Anbieter und können Nutzungskosten verursachen. Der Probelauf startet keinen Agenten.
 
-[KI-Arbeitsablauf](docs/AI-Workflow.md), [Architektur](docs/Architektur.md), [Entscheidungen](docs/Entscheidungen.md) und [Teststand](docs/Teststand.md) beschreiben den aktuellen Stand. Die ursprüngliche Planung bleibt als Referenz erhalten.
+[KI-Arbeitsablauf](docs/AI-Workflow.md), [Architektur](docs/Architektur.md), [Entscheidungen](docs/Entscheidungen.md), [LaLiga-Daten 2025/26](docs/LaLiga-2025-26-Daten.md) und [Teststand](docs/Teststand.md) beschreiben den aktuellen Stand. Die ursprüngliche Planung bleibt als Referenz erhalten.
+
+## Weiterentwicklung
+
+Der [Verbesserungsplan](docs/Verbesserungsplan.md) beschreibt die Aufgaben T12 bis T19 von der Touch-Steuerung bis zum Saisonmodus.
 
 ## Konzept
 

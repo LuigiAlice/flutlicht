@@ -1,4 +1,4 @@
-import type { ActionName, Position, TouchMode } from './contracts.js';
+import type { ActionName, Position, RestartType, TouchMode } from './contracts.js';
 import type { Controls } from './controls.js';
 
 export function useTouchControls(mode: TouchMode, coarse: boolean, touchPoints: number, width: number): boolean {
@@ -11,6 +11,15 @@ export function stickVector(dx: number, dy: number, radius: number): Position {
   if (magnitude <= deadZone) return { x: 0, z: 0 };
   const strength = Math.min(1, (magnitude - deadZone) / (radius - deadZone));
   return { x: dx / magnitude * strength, z: dy / magnitude * strength };
+}
+
+export function touchActionLabels(hasBall: boolean, restart: RestartType | null = null): Record<'pass' | 'shoot' | 'through' | 'lob', string> {
+  if (restart) return {
+    pass: restart === 'penalty' ? '—' : 'Pass', shoot: restart === 'throwIn' ? '—' : 'Schuss', through: '—', lob: '—'
+  };
+  return hasBall
+    ? { pass: 'Pass', shoot: 'Schuss', through: 'Steil', lob: 'Flanke' }
+    : { pass: 'Stellen', shoot: 'Erobern', through: 'Torwart', lob: 'Grätsche' };
 }
 
 export class TouchControls {
@@ -84,5 +93,15 @@ export class TouchControls {
     this.controls.resetTouch();
     const sprint = this.stick.parentElement?.querySelector<HTMLButtonElement>('[data-touch=sprint]');
     if (sprint) this.updateSprintButton(sprint);
+  }
+  showContext(hasBall: boolean, restart: RestartType | null): void {
+    const labels = touchActionLabels(hasBall, restart);
+    for (const action of ['pass', 'shoot', 'through', 'lob'] as const) {
+      const button = this.stick.parentElement?.querySelector<HTMLButtonElement>(`[data-touch="${action}"]`);
+      if (!button) continue;
+      if (!button.classList.contains('pressed')) button.textContent = labels[action];
+      button.setAttribute('aria-label', labels[action] === '—' ? `${action} während dieses Standards nicht verfügbar` : labels[action]);
+      button.disabled = !!restart && labels[action] === '—';
+    }
   }
 }

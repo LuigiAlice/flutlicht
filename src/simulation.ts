@@ -1,6 +1,6 @@
 import { CLUBS, FORMATS } from './data.js';
 import { tacticalTargets, type TacticalTarget } from './tactics.js';
-import type { Action, Ball, Club, Field, Formation, FormationPosition, GameEvent, Input, Intent, MatchOptions, PendingPass, Phase, Player, Pose, Position, Restart, RestartType, Stats, TacticStyle } from './contracts.js';
+import type { Action, Ball, Club, Field, Formation, FormationPosition, GameEvent, GoalReplay, Input, Intent, MatchOptions, PendingPass, Phase, Player, Pose, Position, ReplayFrame, Restart, RestartType, Stats, TacticStyle } from './contracts.js';
 
 export const STEP = 1 / 60;
 export const BALL_RADIUS = 0.22;
@@ -84,9 +84,10 @@ export class Match {
   pendingSubstitutions: [number[], number[]] = [[], []];
   previousPlayers = new Map<number, { x: number; z: number; angle: number }>();
   previousBall = { x: 0, z: 0, y: BALL_RADIUS };
+  private replayBuffer: ReplayFrame[] = [];
   ball: Ball;
   constructor(options: Partial<MatchOptions> = {}) {
-    this.options = { mode: 'match', size: 3, home: 0, away: 1, difficulty: 'normal', passAssist: true, formation: '442', tactics: 'balanced', awayKit: false, ...options };
+    this.options = { mode: 'match', size: 3, home: 0, away: 1, difficulty: 'normal', passAssist: true, formation: '442', tactics: 'balanced', opponentProfile: 'possession', replayEnabled: true, awayKit: false, ...options };
     this.field = FORMATS[this.options.size] || FORMATS[3];
     this.clubs = [CLUBS[this.options.home] || CLUBS[0], CLUBS[this.options.away] || CLUBS[1]];
     if (this.options.awayKit) {
@@ -121,6 +122,17 @@ export class Match {
   player(id: number | null | undefined): Player | undefined { return this.players.find(p => p.id === id && !p.sentOff && !p.substituted); }
   emit(type: string, extra: Partial<Omit<GameEvent, 'type' | 'time'>> = {}): void { this.events.push({ type, ...extra, time: this.elapsed }); }
   drainEvents(): GameEvent[] { return this.events.splice(0); }
+  createGoalReplay(team: number): GoalReplay {
+    const scorer = this.player(this.ball.lastTouch);
+    const frames = this.replayBuffer.map(frame => ({ ...frame, ball: { ...frame.ball }, players: frame.players.map(player => ({ ...player })) }));
+    return { scorer: scorer?.team === team ? this.clubs[team].squad[scorer.shirtNumber - 1] || this.clubs[team].name : this.clubs[team].name,
+      minute: Math.max(1, Math.ceil(((this.half - 1) * this.field.halfSeconds + this.clock) / 60)), frames };
+  }
+  private recordReplayFrame(): void {
+    if (!this.options.replayEnabled) return;
+    this.replayBuffer.push({ elapsed: this.elapsed, ball: { ...this.ball }, players: this.active().map(player => ({ id: player.id, x: player.x, z: player.z, angle: player.angle, pose: player.pose, poseTime: player.poseTime })) });
+    if (this.replayBuffer.length > 361) this.replayBuffer.shift();
+  }
   capture(): void {
     for (const p of this.active()) this.previousPlayers.set(p.id, { x: p.x, z: p.z, angle: p.angle });
     this.previousBall = { x: this.ball.x, z: this.ball.z, y: this.ball.y };
@@ -226,6 +238,7 @@ export class Match {
     this.updateBall(dt);
     if (this.phase !== 'playing') return;
     this.contacts();
+    this.recordReplayFrame();
   }
   movePlayer(p: Player, intent: Intent, dt: number): void {
     if (p.pose === 'slide' && p.poseTime > 0.12) {
@@ -272,10 +285,11 @@ export class Match {
     const late = this.clock > this.field.halfSeconds * 0.7 && this.half === 2;
     const style = team === 0 ? this.options.tactics : late && this.score[1] !== this.score[0]
       ? this.score[1] < this.score[0] ? 'attacking' : 'defensive' : 'balanced';
-    const key = [Math.floor(this.elapsed * 4), this.half, this.ball.owner, style, this.players.length].join('/');
+    const key = [Math.floor(this.elapsed * 4), this.half, this.ball.owner, style, team === 1 ? this.options.opponentProfile : '', this.players.length].join('/');
     const cached = this.tacticCache.get(team);
     if (cached?.key === key) return cached.targets;
     const targets = tacticalTargets({ field: this.field, team, direction: this.direction(team), style,
+      opponentProfile: team === 1 ? this.options.opponentProfile : undefined,
       players: this.active(), ball: this.ball, owner });
     this.tacticCache.set(team, { key, targets });
     return targets;
@@ -341,8 +355,10 @@ export class Match {
           const aimZ = corner * (this.field.goalWidth / 2 - 0.5) * (level === 'easy' ? 0.65 : 0.92);
           const [sx, sz] = unit(dir * goalDist, aimZ - p.z);
           this.kickBall(p, sx, sz, 14 + (level === 'hard' ? 3 : 0), 0.6, 'shoot');
-        } else if (pass && p.hold > 0.8 && (pressure < (level === 'easy' ? 1.5 : 2.8) || p.hold > 3)) {
-          this.kickPass(p, pass, 0.55, false);
+        } else if (pass && p.team === 1 && this.options.opponentProfile === 'possession' && p.hold > 0.45 && pressure < 4.2) {
+          this.kickPass(p, pass, 0.4, pass.x * dir > p.x * dir + 2);
+        } else if (pass && p.hold > 0.8 && (pressure < (level === 'easy' ? 1.5 : 2.8) || p.hold > (p.team === 1 && this.options.opponentProfile === 'counter' ? 1.4 : 3))) {
+          this.kickPass(p, pass, 0.55, p.team === 1 && this.options.opponentProfile === 'counter');
         }
         p.decision = level === 'easy' ? 0.9 : 0.45;
       }
@@ -540,6 +556,10 @@ export class Match {
       .map(p => ({ p, score: this.interceptionScore(p) }))
       .sort((a, b) => a.score - b.score || a.p.id - b.p.id).map(entry => entry.p);
   }
+  get suggestedControlledPlayer(): number | null {
+    if (this.mode === 'training' || this.controlled < 0 || this.player(this.ball.owner)?.team === 0) return null;
+    return this.rankedCandidates(this.controlled)[0]?.id ?? null;
+  }
   updateControlledPlayer(): void {
     // A negative ID leaves both teams to the AI for diagnostics and simulations.
     if (this.controlled < 0 || this.mode === 'training' || this.heldRestart) return;
@@ -652,6 +672,7 @@ export class Match {
         const scoring = this.direction(0) === sign ? 0 : 1;
         if (this.mode === 'training') { this.emit('goal', { team: 0 }); this.phase = 'goal'; this.phaseTimer = 1.15; this.lastGoalTeam = 0; }
         else { this.score[scoring]++; this.lastGoalTeam = scoring; this.phase = 'goal'; this.phaseTimer = 1.6; this.emit('goal', { team: scoring }); }
+        this.recordReplayFrame();
         b.owner = null; b.vx = b.vz = b.vy = 0; return;
       }
       if (this.mode === 'training') { this.phase = 'restart'; this.phaseTimer = 0.8; this.restart = { type: 'training' }; return; }

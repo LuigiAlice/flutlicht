@@ -2,6 +2,51 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Match, STEP, BALL_RADIUS } from '../src/simulation.js';
 import { tacticalTargets } from '../src/tactics.js';
+import { chargeDetails } from '../src/controls.js';
+
+test('Passaufladung zeigt eine reproduzierbare Richtung und Kraft', () => {
+  assert.deepEqual(chargeDetails(0, 0, 0.4), { direction: 'Vorwärts', power: 40 });
+  assert.deepEqual(chargeDetails(0, 1, 0.5), { direction: 'Rechts', power: 50 });
+  assert.deepEqual(chargeDetails(-1, -1, 1.2), { direction: 'Rückwärts links', power: 100 });
+});
+
+test('Torwiederholung begrenzt den Speicher auf sechs Sekunden und verändert kein Ergebnis', () => {
+  const match = new Match({ mode: 'training' });
+  for (let i = 0; i < 500; i++) match.step();
+  const before = { score: [...match.score], elapsed: match.elapsed, clock: match.clock };
+  const replay = match.createGoalReplay(0);
+  assert.equal(replay.frames.length, 361);
+  assert.equal(replay.minute, 1);
+  assert.equal(replay.scorer, match.clubs[0].squad[0]);
+  replay.frames[0].players[0]!.x = 999;
+  assert.notEqual(match.createGoalReplay(0).frames[0]!.players[0]!.x, 999);
+  assert.deepEqual({ score: match.score, elapsed: match.elapsed, clock: match.clock }, before);
+  const disabled = new Match({ mode: 'training', replayEnabled: false });
+  for (let i = 0; i < 500; i++) disabled.step();
+  assert.equal(disabled.createGoalReplay(0).frames.length, 0);
+});
+
+test('Passhilfe berücksichtigt denselben blockierten Startpass', () => {
+  const match = new Match({ size: 7 }), passer = match.active(0).find(p => !p.keeper)!;
+  const [direct, angled] = match.active(0).filter(p => !p.keeper && p.id !== passer.id);
+  Object.assign(passer, { x: -15, z: 0 }); Object.assign(direct, { x: -7, z: 0 }); Object.assign(angled, { x: -7, z: 3 });
+  const defenders = match.active(1).filter(p => !p.keeper);
+  defenders.forEach(p => Object.assign(p, { x: 20, z: 20 })); Object.assign(defenders[0], { x: -11, z: 0 });
+  assert.equal(match.bestPass(passer, 1, 0, false)?.id, direct.id);
+  assert.equal(match.bestPass(passer, 1, 0, true)?.id, angled.id);
+});
+
+test('Steilpass führt denselben Empfänger weiter in den Lauf', () => {
+  const regular = new Match({ size: 7 }), through = new Match({ size: 7 });
+  for (const [match, isThrough] of [[regular, false], [through, true]] as const) {
+    const passer = match.active(0).find(p => !p.keeper)!;
+    const receiver = match.active(0).find(p => !p.keeper && p.id !== passer.id)!;
+    Object.assign(passer, { x: -10, z: 0 }); Object.assign(receiver, { x: -2, z: 0, vx: 0, vz: 4 });
+    Object.assign(match.ball, { x: passer.x + 0.7, z: 0, owner: passer.id });
+    match.kickPass(passer, receiver, 0.5, isThrough);
+  }
+  assert.ok(Math.abs(through.ball.vz) > Math.abs(regular.ball.vz));
+});
 
 test('Mannschaftspositionen trennen Druck, Absicherung und Unterstützung', () => {
   const match = new Match({ size: 11 });

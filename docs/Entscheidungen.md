@@ -44,6 +44,12 @@ Touch-Gesten verändern die Browser-Skalierung nicht. Die Seite begrenzt den Vie
 
 ## D11 · Spanische Mannschaften
 
-Die acht LaLiga-Vereine verwenden jeweils 14 ausgewählte Spieler der Saison 2025/26. Die Rückennummern sind spielintern vergeben. Die Vereinsreihenfolge bleibt für gespeicherte Pokale erhalten. Die Rückennummer bestimmt den Namen im jeweiligen Kader, einschließlich der Ersatzspieler 12 bis 14.
+Die 20 LaLiga-Vereine verwenden jeweils 14 ausgewählte Spieler der Saison 2025/26. Die Rückennummern sind spielintern vergeben. Die Vereinsreihenfolge der ersten acht Clubs bleibt erhalten, damit gespeicherte Pokale dieselben Mannschaften meinen. Die Rückennummer bestimmt den Namen im jeweiligen Kader, einschließlich der Ersatzspieler 12 bis 14. Quellen und Datenumfang sind in [LaLiga-Daten 2025/26](LaLiga-2025-26-Daten.md) dokumentiert.
 
-Die Auswahl basiert auf der [Vereinsübersicht von LaLiga](https://www.laliga.com/laliga-easports/clubes) und den Kaderlisten der Saison 2025/26 für [FC Barcelona](https://en.wikipedia.org/wiki/2025–26_FC_Barcelona_season), [Real Madrid CF](https://en.wikipedia.org/wiki/2025–26_Real_Madrid_CF_season), [Atlético Madrid](https://en.wikipedia.org/wiki/2025–26_Atlético_Madrid_season), [Real Betis](https://en.wikipedia.org/wiki/2025–26_Real_Betis_season), [Villarreal CF](https://en.wikipedia.org/wiki/2025–26_Villarreal_CF_season), [Athletic Bilbao](https://en.wikipedia.org/wiki/2025–26_Athletic_Bilbao_season), [Real Sociedad](https://en.wikipedia.org/wiki/2025–26_Real_Sociedad_season), [Sevilla FC](https://en.wikipedia.org/wiki/2025–26_Sevilla_FC_season).
+Die Teilnehmer stammen aus der [offiziellen Saisonmeldung von LaLiga](https://www.laliga.com/en-US/news/key-insights-from-this-weeks-laliga-ea-sports-action). Namen und Vereinszugehörigkeit sind mit den archivierten [Kaderlisten der Saison 2025/26](https://www.footballsquads.co.uk/spain/2025-2026/spalali.htm) abgeglichen.
+
+## D12 · Liga und Migration
+
+Alle 20 Vereine können direkt die volle Saison starten. Für die ersten acht Vereine ist alternativ eine Mini-Liga mit einer einfachen Runde wählbar. Nach sieben Spieltagen sind alle 28 Paarungen einmal gespielt. Anschließend lassen sich die Ergebnisse in einen 20-Team-Spielplan mit Hin- und Rückrunde übernehmen. Im erweiterten Spielplan sind 38 Spieltage und 380 Begegnungen enthalten. Bereits gespeicherte Heim- und Auswärtsergebnisse werden anhand stabiler Vereinskennungen migriert. Der Pokalstand liegt in einem eigenen Schlüssel und bleibt getrennt.
+
+Nicht vom Nutzer gespielte Ergebnisse entstehen deterministisch aus Saison, Spieltag und Begegnung. Dadurch bleiben sie nach einem Neuladen gleich und benötigen keinen Server. Tabelle, Spieltag und Ligastand liegen lokal im Browser.

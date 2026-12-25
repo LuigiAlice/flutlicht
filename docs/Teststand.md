@@ -1,5 +1,12 @@
 # Teststand
 
+## Verbesserungsplan T12–T19 · 25. Dezember 2026
+
+- `npm run verify` bestanden: TypeScript-Prüfung, 64 Tests, Build, Ladebudget und gültiges Aufgabenregister. Dazu gehören die 8-Team-Mini-Liga, 20-Team-Hin- und Rückrunde, deterministische Spielergebnisse, Ergebnismigration, getrennte Pokalablage und Torwiederholungseingaben.
+- `npm run test:browser` mit Chrome bestanden. Geprüft wurden Spielmenü, Touch-Skalierung und Touch in Hoch- und Querformat, Pokal, direkte 20-Team-Saisonwahl, Mini-Liga-Wahl, Tabellenanzeige, Taktik, Wechsel und acht vollständig simulierte Partien. Der Dauerlasttest wurde gestartet, aber nicht als vollständiger 20-Minuten-Lauf gemessen.
+- Die ersten acht Vereinsdaten bleiben für gespeicherte Pokale gleich. Alle 20 Vereine und 14 ausgewählte Spielernamen pro Club sind in `src/data.ts` erfasst. Quellen stehen in [LaLiga-Daten 2025/26](LaLiga-2025-26-Daten.md).
+- Echte Handys und Tablets, die Bedienung durch drei neue Personen und Spielgefühl bleiben offen. Diese reale Handabnahme steht als T14 im Aufgabenregister.
+
 ## Review-Fixes · 25. Dezember 2026
 
 - `npm run verify` bestanden: TypeScript-Prüfung, 48 automatisierte Tests, Build, Ladebudget und Aufgabenregister.

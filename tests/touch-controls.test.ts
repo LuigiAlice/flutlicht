@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Controls } from '../src/controls.js';
 import { DEFAULT_SETTINGS } from '../src/data.js';
-import { stickVector, useTouchControls } from '../src/touch-controls.js';
+import { stickVector, touchActionLabels, useTouchControls } from '../src/touch-controls.js';
 
 function makeControls() {
   Object.defineProperty(globalThis, 'window', { value: new EventTarget(), configurable: true });
@@ -18,6 +18,13 @@ test('Touch-Erkennung respektiert die manuelle Einstellung', () => {
   assert.equal(useTouchControls('auto', false, 0, 800), false);
   assert.equal(useTouchControls('on', false, 0, 1440), true);
   assert.equal(useTouchControls('off', true, 5, 800), false);
+});
+
+test('Touch-Beschriftung folgt Ballbesitz und Standards', () => {
+  assert.deepEqual(touchActionLabels(true), { pass: 'Pass', shoot: 'Schuss', through: 'Steil', lob: 'Flanke' });
+  assert.deepEqual(touchActionLabels(false), { pass: 'Stellen', shoot: 'Erobern', through: 'Torwart', lob: 'Grätsche' });
+  assert.deepEqual(touchActionLabels(true, 'penalty'), { pass: '—', shoot: 'Schuss', through: '—', lob: '—' });
+  assert.deepEqual(touchActionLabels(true, 'throwIn'), { pass: 'Pass', shoot: '—', through: '—', lob: '—' });
 });
 
 test('Stick ignoriert kleine Bewegungen und begrenzt diagonale Eingaben', () => {

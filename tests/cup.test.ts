@@ -50,6 +50,16 @@ test('Touch-Vorgaben und Grafikqualität bleiben bei gespeicherten Einstellungen
   assert.equal(readSettings(storage, 'medium').touchMode, 'off');
   storage.setItem('flutlicht.settings', JSON.stringify({ touchMode: 'invalid' }));
   assert.equal(readSettings(storage).touchMode, 'auto');
+  storage.setItem('flutlicht.settings', JSON.stringify({ cameraView: 'wide', touchButtonSize: 'large', touchHand: 'left' }));
+  assert.equal(readSettings(storage).cameraView, 'wide');
+  assert.equal(readSettings(storage).touchButtonSize, 'large');
+  assert.equal(readSettings(storage).touchHand, 'left');
+  storage.setItem('flutlicht.settings', JSON.stringify({ cameraView: 'invalid', touchButtonSize: 'tiny', touchHand: 'middle' }));
+  assert.equal(readSettings(storage).cameraView, 'standard');
+  assert.equal(readSettings(storage).touchButtonSize, 'standard');
+  assert.equal(readSettings(storage).touchHand, 'right');
+  storage.setItem('flutlicht.settings', JSON.stringify({ replayEnabled: false }));
+  assert.equal(readSettings(storage).replayEnabled, false);
 });
 
 test('Klassische Tastaturbelegung ersetzt nur unveränderte alte Vorgaben', () => {
@@ -96,10 +106,10 @@ test('Jeder Verein kann den Pokal nach jeder Runde speichern und gewinnen', () =
   }
 });
 
-test('Alle acht Vereine haben eigene Kürzel, Stadien und vollständige Kader', () => {
-  assert.equal(CLUBS.length, 8);
+test('Alle 20 LaLiga-Vereine haben eigene Kürzel, Stadien und vollständige Kader', () => {
+  assert.equal(CLUBS.length, 20);
   for (const key of ['id', 'short', 'name', 'stadium'] as const) {
-    assert.equal(new Set(CLUBS.map(club => club[key])).size, 8);
+    assert.equal(new Set(CLUBS.map(club => club[key])).size, 20);
   }
   for (const club of CLUBS) {
     assert.equal(club.squad.length, 14);

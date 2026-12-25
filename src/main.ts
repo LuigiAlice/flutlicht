@@ -1,14 +1,16 @@
 import { CLUBS, FORMATS, DEFAULT_KEYS, ACTION_NAMES, readSettings, saveSettings, keyLabel } from './data.js';
 import { Match, STEP } from './simulation.js';
 import { Stadium } from './stadium.js';
-import { Controls, GameAudio } from './controls.js';
+import { Controls, GameAudio, chargeDetails } from './controls.js';
 import { TouchControls, useTouchControls } from './touch-controls.js';
 import { loadCup, saveCup, createCup, cupFixture, finishCupFixture, roundName, Shootout } from './cup.js';
+import { createLeague, expandLeague, finishLeagueRound, leagueTable, loadLeague, prepareLeagueFixture, saveLeague } from './league.js';
 import { Diagnostics } from './diagnostics.js';
-import type { ActionName, Club, Cup, Difficulty, Formation, Quality, Setup, SetupMode, TacticStyle, TouchMode } from './contracts.js';
+import { bindReplaySkipButton, isReplaySkipKey, replayGamepadSkip } from './replay-controls.js';
+import type { ActionName, Club, Cup, Difficulty, Formation, GoalReplay, Input, League, LeagueFixture, OpponentProfile, Quality, ReplayFrame, Setup, SetupMode, TacticStyle, TouchMode, CameraView, TouchButtonSize, TouchHand } from './contracts.js';
 
-type SelectId = 'home-team' | 'away-team' | 'format' | 'difficulty' | 'opt-quality' | 'opt-touch' | 'away-kit' | 'formation' | 'tactics';
-type InputId = 'opt-sound' | 'opt-effects' | 'opt-crowd' | 'opt-sprint' | 'opt-assist' | 'opt-shake';
+type SelectId = 'home-team' | 'away-team' | 'format' | 'difficulty' | 'opponent-profile' | 'league-format' | 'opt-quality' | 'opt-touch' | 'opt-camera-view' | 'opt-touch-size' | 'opt-touch-hand' | 'away-kit' | 'formation' | 'tactics';
+type InputId = 'opt-sound' | 'opt-effects' | 'opt-crowd' | 'opt-sprint' | 'opt-assist' | 'opt-shake' | 'opt-replay';
 type DialogId = 'help-dialog' | 'settings-dialog' | 'state-dialog';
 type ButtonId = 'start-button' | 'sound-toggle';
 type ButtonSpec = [label: string, handler: () => void, primary?: boolean];
@@ -36,13 +38,16 @@ const coarsePointer = window.matchMedia('(pointer: coarse)');
 const anyCoarsePointer = window.matchMedia('(any-pointer: coarse)');
 const touchDevice = useTouchControls('auto', coarsePointer.matches || anyCoarsePointer.matches, navigator.maxTouchPoints || 0, window.innerWidth);
 const settings = readSettings(undefined, touchDevice ? 'medium' : 'high');
-const config: Setup = { mode: 'match', size: 3, home: 0, away: 1, difficulty: 'normal', formation: '442', tactics: 'balanced', awayKit: false };
+const config: Setup = { mode: 'match', size: 3, home: 0, away: 1, difficulty: 'normal', formation: '442', tactics: 'balanced', opponentProfile: 'possession', awayKit: false };
 const audio = new GameAudio(settings);
 const diagnostics = new Diagnostics(size => startStress(size), () => stopStress(false, 'Manuell gestoppt'));
 let controls: Controls, stadium: Stadium | null = null, game: Match, preview: Match | null = null;
 let touchControls: TouchControls | null = null;
-let session = false, cup: Cup | null = loadCup(), shootout: Shootout | null = null;
+let session = false, cup: Cup | null = loadCup(), league: League | null = loadLeague(), shootout: Shootout | null = null;
+let leagueFormat: 'mini' | 'full' = 'mini';
+let goalReplay: { data: GoalReplay; startedAt: number } | null = null, replayGamepadPressed = false;
 let accumulator = 0, lastTime = 0, lastDraw = 0, lastPanel = 0, messageUntil = 0, stateKind = '', stateHandled = false;
+let lastInput: Input = {};
 let crowdUntil = 0;
 let stress: { previous: number; elapsedMs: number; setup: Setup; size: number } | null = null;
 let settingsPause = false;
@@ -82,32 +87,67 @@ function cupOpponent(): number {
   const f = cup && cupFixture(cup);
   return f && cup ? (f.teams.find(t => t !== cup!.home) ?? config.away) : config.away;
 }
+function clubIndex(id: string): number { return CLUBS.findIndex(club => club.id === id); }
+function leagueFixture(): LeagueFixture | null {
+  if (!league || league.finished) return null;
+  return prepareLeagueFixture(league);
+}
+function leagueOpponent(): number | null {
+  if (!league) return null;
+  const fixture = leagueFixture();
+  if (!fixture) return null;
+  const opponent = fixture.teams.find(team => team !== league!.userTeam);
+  return opponent ? clubIndex(opponent) : null;
+}
 function updateSetup() {
   const previousAway = config.away;
   if (config.mode === 'cup' && cup && !cup.finished) {
     config.home = cup.home; config.size = cup.size; config.away = cupOpponent();
   } else if (config.mode === 'cup') {
+    if (config.home >= 8) config.home = 0;
     config.away = CLUBS.findIndex((_, i) => i !== config.home);
+  } else if (config.mode === 'league' && league) {
+    const user = clubIndex(league.userTeam);
+    if (user >= 0) {
+      config.home = user; config.size = league.size;
+      config.away = leagueOpponent() ?? CLUBS.findIndex((_, i) => i !== user);
+    } else league = null;
+  } else if (config.mode === 'league' && config.home >= 8) {
+    leagueFormat = 'full';
   }
   if (config.home === config.away) config.away = (config.home + 1) % CLUBS.length;
   if (config.away !== previousAway) chooseContrastingKit();
+  const teamOptions = config.mode === 'cup' ? CLUBS.slice(0, 8) : CLUBS;
+  for (const id of ['home-team', 'away-team'] as const) {
+    const select = $(id), previous = Number(select.value);
+    select.innerHTML = teamOptions.map(club => `<option value="${CLUBS.indexOf(club)}">${club.name}</option>`).join('');
+    if (teamOptions.some(club => CLUBS.indexOf(club) === previous)) select.value = String(previous);
+  }
   refreshTeams();
   $('format').value = String(config.size); $('difficulty').value = config.difficulty;
   document.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach(b => {
     const selected = b.dataset.mode === config.mode;
     b.classList.toggle('selected', selected); b.setAttribute('aria-pressed', String(selected));
   });
-  const training = config.mode === 'training', isCup = config.mode === 'cup';
+  const training = config.mode === 'training', isCup = config.mode === 'cup', isLeague = config.mode === 'league';
   show($('matchup'), !training); show($('format-row'), !training); show($('difficulty-row'), !training);
+  show($('league-format-row'), isLeague && !league);
   show($('kit-row'), !training); show($('formation-row'), !training && config.size === 11);
+  show($('opponent-profile-row'), !training);
   show($('tactics-row'), !training);
+  show($('league-summary'), isLeague);
   $('away-kit').value = config.awayKit ? 'alternate' : 'home'; $('formation').value = config.formation;
   $('tactics').value = config.tactics;
-  $('home-team').disabled = !!(isCup && cup); $('away-team').disabled = isCup;
+  $('opponent-profile').value = config.opponentProfile;
+  $('league-format').value = config.home >= 8 ? 'full' : leagueFormat;
+  $('home-team').disabled = !!(isCup && cup) || !!(isLeague && league);
+  $('away-team').disabled = isCup || isLeague;
   $('format').disabled = !!(isCup && cup);
-  $('start-button').querySelector('span')!.textContent = training ? 'Training starten' : isCup ? (cup ? 'Pokal fortsetzen' : 'Pokal starten') : 'Schnellspiel starten';
+  $('start-button').querySelector('span')!.textContent = training ? 'Training starten' : isCup ? (cup ? 'Pokal fortsetzen' : 'Pokal starten') : isLeague ? league?.finished && league.teamIds.length === 8 ? 'Mini-Liga abgeschlossen' : league?.finished ? 'Neue Saison starten' : league ? 'Spieltag spielen' : 'Liga starten' : 'Schnellspiel starten';
+  ($('start-button') as HTMLButtonElement).disabled = !!(isLeague && league?.finished && league.teamIds.length === 8);
   const half = FORMATS[config.size].halfSeconds / 60;
-  $('setup-note').innerHTML = `<span class="note-dot"></span> ${training ? 'Freies Training · Ohne Zeitlimit' : isCup ? `${cup ? roundName(cup.round) : 'Viertelfinale'} · 8 Vereine` : `2 × ${half} Minuten · Lokales Spiel`}`;
+  $('setup-note').innerHTML = `<span class="note-dot"></span> ${training ? 'Freies Training · Ohne Zeitlimit' : isCup ? `${cup ? roundName(cup.round) : 'Viertelfinale'} · 8 Vereine` : isLeague ? league ? league.finished ? `${league.teamIds.length === 8 ? 'Mini-Liga abgeschlossen' : 'Saison abgeschlossen'} · ${league.teamIds.length} Vereine` : `Saison ${league.season} · Spieltag ${league.round + 1} von ${league.rounds.length}` : leagueFormat === 'full' || config.home >= 8 ? 'Saison 2025/26 · 20 Vereine · Hin- und Rückrunde' : 'Mini-Liga · 8 Vereine · später auf 20 erweiterbar' : `2 × ${half} Minuten · Lokales Spiel`}`;
+  $('league-progress').textContent = league ? `${league.season} · ${league.finished ? 'Saison abgeschlossen' : `Spieltag ${Math.min(league.round + 1, league.rounds.length)} von ${league.rounds.length}`} · ${league.teamIds.length} Vereine` : leagueFormat === 'full' || config.home >= 8 ? 'Saison 2025/26 · 20 Vereine' : 'Mini-Liga mit acht Vereinen';
   if (isCup && !cup) {
     $('away-team').value = String(config.away);
   }
@@ -119,9 +159,29 @@ function updateSetup() {
     $('setup-note').after(reset);
   }
   show(reset, isCup && !!cup);
+  let resetLeague = document.getElementById('reset-league') as HTMLButtonElement | null;
+  if (!resetLeague) {
+    resetLeague = document.createElement('button'); resetLeague.id = 'reset-league'; resetLeague.type = 'button'; resetLeague.className = 'text-button cup-reset';
+    resetLeague.textContent = 'Neue Liga mit anderem Verein';
+    resetLeague.addEventListener('click', () => { league = null; leagueFormat = 'mini'; saveLeague(null); updateSetup(); updatePreview(); });
+    $('setup-note').after(resetLeague);
+  }
+  show(resetLeague, isLeague && !!league);
+  let expandButton = document.getElementById('expand-league') as HTMLButtonElement | null;
+  if (!expandButton) {
+    expandButton = document.createElement('button'); expandButton.id = 'expand-league'; expandButton.type = 'button'; expandButton.className = 'secondary-button compact';
+    expandButton.textContent = 'Mini-Liga auf 20 Vereine erweitern';
+    expandButton.addEventListener('click', expandLeagueTo20);
+    $('league-summary').after(expandButton);
+  }
+  show(expandButton, isLeague && !!league && league.finished && league.teamIds.length === 8);
   updatePreview();
 }
-document.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach(b => b.addEventListener('click', () => { config.mode = b.dataset.mode as SetupMode; updateSetup(); }));
+document.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach(b => b.addEventListener('click', () => {
+  config.mode = b.dataset.mode as SetupMode;
+  if (config.mode === 'cup' && config.home >= 8 && !cup) config.home = 0;
+  updateSetup();
+}));
 function chooseContrastingKit(): void {
   const rgb = (hex: string): number[] => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
   const a = rgb(CLUBS[config.home].color), b = rgb(CLUBS[config.away].color);
@@ -134,6 +194,8 @@ $('difficulty').addEventListener('change', e => { config.difficulty = (e.current
 $('away-kit').addEventListener('change', e => { config.awayKit = (e.currentTarget as HTMLSelectElement).value === 'alternate'; updateSetup(); });
 $('formation').addEventListener('change', e => { config.formation = (e.currentTarget as HTMLSelectElement).value as Formation; updateSetup(); });
 $('tactics').addEventListener('change', e => { config.tactics = (e.currentTarget as HTMLSelectElement).value as TacticStyle; updateSetup(); });
+$('opponent-profile').addEventListener('change', e => { config.opponentProfile = (e.currentTarget as HTMLSelectElement).value as OpponentProfile; updateSetup(); });
+$('league-format').addEventListener('change', e => { leagueFormat = (e.currentTarget as HTMLSelectElement).value === 'full' ? 'full' : 'mini'; updateSetup(); });
 
 function renderControls() {
   const items: { keys: ActionName[]; label: string }[] = [
@@ -166,6 +228,10 @@ function syncSettingsUI() {
   $('opt-sprint').checked = settings.sprintToggle; $('opt-assist').checked = settings.passAssist;
   $('opt-shake').checked = settings.cameraShake;
   $('opt-touch').value = settings.touchMode;
+  $('opt-camera-view').value = settings.cameraView;
+  $('opt-touch-size').value = settings.touchButtonSize;
+  $('opt-touch-hand').value = settings.touchHand;
+  $('opt-replay').checked = settings.replayEnabled;
   $('sound-toggle').innerHTML = icon(settings.sound ? 'volume' : 'mute');
   $('sound-toggle').setAttribute('aria-label', settings.sound ? 'Ton ausschalten' : 'Ton einschalten');
 }
@@ -190,6 +256,10 @@ $('opt-quality').addEventListener('change', e => {
 $('opt-touch').addEventListener('change', e => {
   settings.touchMode = (e.currentTarget as HTMLSelectElement).value as TouchMode; settingsChanged();
 });
+$('opt-camera-view').addEventListener('change', e => { settings.cameraView = (e.currentTarget as HTMLSelectElement).value as CameraView; settingsChanged(); });
+$('opt-touch-size').addEventListener('change', e => { settings.touchButtonSize = (e.currentTarget as HTMLSelectElement).value as TouchButtonSize; settingsChanged(); });
+$('opt-touch-hand').addEventListener('change', e => { settings.touchHand = (e.currentTarget as HTMLSelectElement).value as TouchHand; settingsChanged(); });
+$('opt-replay').addEventListener('input', e => { settings.replayEnabled = (e.currentTarget as HTMLInputElement).checked; settingsChanged(); });
 $('sound-toggle').addEventListener('click', () => { settings.sound = !settings.sound; if (settings.sound) audio.unlock(); settingsChanged(); });
 $('reset-keys').addEventListener('click', () => { controls.cancelCapture(); settings.keys = { ...DEFAULT_KEYS }; saveSettings(settings); renderKeyList(); renderControls(); });
 function openUtility(dialog: HTMLDialogElement): void {
@@ -223,6 +293,7 @@ function resumeGame() {
   closeState(); game.resume(); controls.setEnabled(true); accumulator = 0; lastTime = performance.now(); audio.ambience(true);
 }
 function pauseGame() {
+  if (goalReplay) { stopGoalReplay(); return; }
   if (stress) { stopStress(false); return; }
   if (!session || stateDialog.open || ['halftime', 'finished'].includes(game.phase)) return;
   game.pause(); controls.setEnabled(false); audio.ambience(false);
@@ -251,6 +322,7 @@ stateDialog.addEventListener('cancel', e => {
   e.preventDefault();
   if (stateKind === 'pause') resumeGame();
   else if (stateKind === 'sub') { closeState(); if (game.phase === 'halftime') showHalf(); else pauseGame(); }
+  else if (stateKind === 'league') closeLeagueTable();
 });
 function startGame() {
   audio.unlock();
@@ -258,8 +330,23 @@ function startGame() {
     if (!cup) cup = createCup(config.home, config.size);
     config.away = cupOpponent(); saveCup(cup);
   }
-  game = new Match({ ...config, size: config.mode === 'training' ? 3 : config.size, mode: config.mode === 'training' ? 'training' : 'match', passAssist: settings.passAssist });
+  if (config.mode === 'league') {
+    if (!league || league.finished) {
+      const startFullSeason = league?.teamIds.length === 20 || leagueFormat === 'full' || config.home >= 8;
+      const teamIds = startFullSeason ? CLUBS.map(club => club.id) : CLUBS.slice(0, 8).map(club => club.id);
+      league = createLeague(CLUBS[config.home]!.id, teamIds, config.size);
+    }
+    const fixture = leagueFixture();
+    const opponent = fixture?.teams.find(team => team !== league!.userTeam);
+    if (!fixture || !opponent) { updateSetup(); return; }
+    config.home = clubIndex(league.userTeam);
+    config.away = clubIndex(opponent);
+    config.size = league.size;
+    saveLeague(league);
+  }
+  game = new Match({ ...config, size: config.mode === 'training' ? 3 : config.size, mode: config.mode === 'training' ? 'training' : 'match', passAssist: settings.passAssist, replayEnabled: settings.replayEnabled });
   session = true; stateHandled = false; shootout = null; accumulator = 0; lastTime = performance.now();
+  goalReplay = null; show($('goal-replay'), false);
   stadium?.clearActors(); controls.setEnabled(true);
   show($('setup-panel'), false); show($('match-panel'), true);
   show($('scene-caption'), false); show($('scene-chip'), false); show($('pause-button'));
@@ -271,6 +358,7 @@ function startGame() {
   if (!document.body.classList.contains('touch-playing')) $('stadium-frame').scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 function returnToMenu() {
+  goalReplay = null; replayGamepadPressed = false; show($('goal-replay'), false);
   closeState(); show($('player-name'), false); session = false; controls.setEnabled(false); audio.ambience(false);
   show($('setup-panel')); show($('match-panel'), false); show($('scene-caption')); show($('scene-chip'));
   show($('pause-button'), false); show($('scoreboard'), false); show($('scene-message'), false); show($('charge-indicator'), false); show($('radar'), false);
@@ -295,7 +383,7 @@ function timeString() {
 function updateGamePanel() {
   if (!game) return;
   $('score-value').textContent = game.score.join(' : '); $('score-clock').textContent = timeString();
-  $('live-title').textContent = config.mode === 'training' ? 'Training' : config.mode === 'cup' ? roundName(cup?.round ?? 0) : 'Spielverlauf';
+  $('live-title').textContent = config.mode === 'training' ? 'Training' : config.mode === 'cup' ? roundName(cup?.round ?? 0) : config.mode === 'league' ? `Spieltag ${(league?.round ?? 0) + 1}` : 'Spielverlauf';
   $('live-status').textContent = config.mode === 'training' ? 'Freies Training' : `${game.half}. Halbzeit`;
   $('live-score').textContent = config.mode === 'training' ? '—' : game.score.join(' : ');
   $('live-teams').textContent = config.mode === 'training' ? game.clubs[0].name : `${game.clubs[0].name} · ${game.clubs[1].name}`;
@@ -330,10 +418,34 @@ function drawRadar(): void {
 function showMessage(text: string, seconds = 1.4): void {
   $('scene-message').textContent = text; show($('scene-message')); messageUntil = performance.now() + seconds * 1000;
 }
+function stopGoalReplay(): void {
+  if (!goalReplay) return;
+  goalReplay = null; replayGamepadPressed = false; show($('goal-replay'), false);
+  if (session) {
+    game.resume(); controls.setEnabled(!stress && !['halftime', 'finished'].includes(game.phase));
+    accumulator = 0; lastTime = performance.now();
+  }
+}
+function startGoalReplay(team: number): void {
+  if (!settings.replayEnabled || !session) return;
+  const data = game.createGoalReplay(team);
+  if (!data.frames.length) return;
+  goalReplay = { data, startedAt: performance.now() };
+  game.pause(); controls.setEnabled(false); $('replay-scorer').textContent = data.scorer + ' · ' + data.minute + '. Minute';
+  show($('goal-replay')); replayGamepadPressed = false;
+}
+document.addEventListener('keydown', event => {
+  if (!goalReplay || !isReplaySkipKey(event.code)) return;
+  event.preventDefault(); stopGoalReplay();
+}, { capture: true });
+bindReplaySkipButton($('replay-skip') as HTMLButtonElement, stopGoalReplay);
 function handleEvents() {
   for (const e of game.drainEvents()) {
     audio.play(e.type, e.strength ? Math.min(1, e.strength / 15) : 1);
-    if (e.type === 'goal') showMessage(`Tor! · ${game.clubs[e.team ?? 0].name}`);
+    if (e.type === 'goal') {
+      showMessage('Tor! · ' + game.clubs[e.team ?? 0].name);
+      startGoalReplay(e.team ?? 0);
+    }
     if (config.mode !== 'training' && ['goal', 'save', 'post', 'shoot'].includes(e.type)) {
       crowdUntil = performance.now() + (e.type === 'goal' ? 3500 : 1600); audio.ambience(true, true);
     }
@@ -373,13 +485,48 @@ function finishResult(shootoutWin: boolean): void {
     finishCupFixture(cup, game.score[0], game.score[1], shootoutWin); stateHandled = true;
     if (cup.finished) saveCup(null); else saveCup(cup);
   }
+  if (config.mode === 'league' && league && !stateHandled) {
+    const fixture = leagueFixture(), userTeam = league.userTeam;
+    if (fixture) {
+      const score: [number, number] = fixture.teams[0] === userTeam
+        ? [game.score[0], game.score[1]] : [game.score[1], game.score[0]];
+      finishLeagueRound(league, score);
+      saveLeague(league);
+    }
+    stateHandled = true;
+  }
   const cupText = config.mode !== 'cup' || !cup ? '' : cup.finished ? (cup.champion !== null ? 'Pokalsieg!' : 'Aus dem Pokal ausgeschieden.') : 'Die nächste Runde wartet.';
+  const leagueText = config.mode !== 'league' || !league ? '' : league.finished ? league.teamIds.length === 8 ? 'Mini-Liga abgeschlossen' : 'Saison abgeschlossen' : `Spieltag ${league.round} abgeschlossen`;
   const extra = shootout ? `<p class="modal-intro">Elfmeterschießen ${shootout.score.join(' : ')}</p>` : '';
+  const leagueButtons: ButtonSpec[] = [['Tabelle', showLeagueTable], ['Zur Auswahl', returnToMenu]];
+  if (league?.finished && league.teamIds.length === 8) leagueButtons.push(['Liga auf 20 erweitern', expandLeagueTo20, true]);
+  else if (league && !league.finished) leagueButtons.push(['Nächster Spieltag', () => { closeState(); startGame(); }, true]);
   const buttons: ButtonSpec[] = config.mode === 'cup' ? [['Zur Auswahl', () => { if (cup?.finished) cup = null; returnToMenu(); }]] :
-    [['Zur Auswahl', returnToMenu], ['Revanche', () => { closeState(); startGame(); }, true]];
+    config.mode === 'league' ? leagueButtons :
+      [['Zur Auswahl', returnToMenu], ['Revanche', () => { closeState(); startGame(); }, true]];
   if (config.mode === 'cup' && cup && !cup.finished) buttons.push(['Nächste Runde', () => { closeState(); startGame(); }, true]);
-  openState('result', 'ABPFIFF', cupText || 'Spielergebnis', resultContent() + extra, buttons);
+  openState('result', 'ABPFIFF', cupText || leagueText || 'Spielergebnis', resultContent() + extra, buttons);
 }
+function expandLeagueTo20(): void {
+  if (!league || !league.finished || league.teamIds.length !== 8) return;
+  league = expandLeague(league, CLUBS);
+  saveLeague(league); returnToMenu();
+}
+function showLeagueTable(): void {
+  if (!league) return;
+  const clubs = new Map(CLUBS.map(club => [club.id, club]));
+  const rows = leagueTable(league).map((standing, index) => {
+    const club = clubs.get(standing.teamId);
+    return `<tr><td>${index + 1}</td><td>${club?.name ?? standing.teamId}</td><td>${standing.played}</td><td>${standing.wins}</td><td>${standing.draws}</td><td>${standing.losses}</td><td>${standing.goalDifference > 0 ? '+' : ''}${standing.goalDifference}</td><td><strong>${standing.points}</strong></td></tr>`;
+  }).join('');
+  openState('league', `LIGA ${league.season}`, 'Tabelle', `<div class="league-table-scroll"><table class="league-table"><thead><tr><th>#</th><th>Verein</th><th>Sp</th><th>S</th><th>U</th><th>N</th><th>TD</th><th>P</th></tr></thead><tbody>${rows}</tbody></table></div><p class="modal-hint">Sortiert nach Punkten, Tordifferenz und erzielten Toren.</p>`, [['Schließen', closeLeagueTable, true]]);
+}
+function closeLeagueTable(): void {
+  const returnToResult = session && game?.phase === 'finished';
+  closeState();
+  if (returnToResult) showResult();
+}
+$('league-table-button').addEventListener('click', showLeagueTable);
 function showShootout() {
   const shot = shootout;
   if (!shot) return;
@@ -441,6 +588,8 @@ function syncTouchLayout(): void {
   const coarse = coarsePointer.matches || anyCoarsePointer.matches;
   const enabled = useTouchControls(settings.touchMode, coarse, navigator.maxTouchPoints || 0, window.innerWidth);
   document.body.classList.toggle('touch-mode', enabled);
+  document.body.classList.toggle('touch-size-large', settings.touchButtonSize === 'large');
+  document.body.classList.toggle('touch-mirrored', settings.touchHand === 'left');
   const active = session && !stress && enabled;
   document.body.classList.toggle('touch-playing', active);
   show($('touch-controls'), active && controls.enabled);
@@ -460,6 +609,11 @@ catch (error) {
 renderControls(); syncSettingsUI(); syncTouchLayout(); updateSetup();
 
 function frame(now: number): void {
+  if (goalReplay) {
+    const pressed = Array.from(navigator.getGamepads?.() || []).some(pad => pad?.buttons.some(button => button.pressed));
+    if (replayGamepadSkip(pressed, replayGamepadPressed)) stopGoalReplay();
+    replayGamepadPressed = pressed;
+  } else replayGamepadPressed = false;
   if (stress) {
     if (document.hidden) stopStress(false, 'Tab ausgeblendet');
     else {
@@ -473,6 +627,15 @@ function frame(now: number): void {
     ? { mode: game.mode, size: game.field.count, quality: settings.quality, phase: game.phase, scenario: stress ? 'dauerlast' : 'spiel' } : null);
   if (!lastTime) lastTime = now;
   const dt = Math.min(0.25, Math.max(0, (now - lastTime) / 1000)); lastTime = now;
+  let replayFrame: ReplayFrame | undefined;
+  if (goalReplay) {
+    const progress = (now - goalReplay.startedAt) / 6000;
+    if (progress >= 1) stopGoalReplay();
+    else {
+      const index = Math.min(goalReplay.data.frames.length - 1, Math.floor(progress * goalReplay.data.frames.length));
+      replayFrame = goalReplay.data.frames[index];
+    }
+  }
   if (session && game && !game.paused && !['halftime', 'finished'].includes(game.phase)) {
     accumulator += dt;
     while (accumulator >= STEP) {
@@ -483,7 +646,7 @@ function frame(now: number): void {
           game = new Match({ ...config, mode: 'match', passAssist: settings.passAssist }); stadium?.clearActors();
         }
       } else {
-        const input = controls.sample(); game.step(input, STEP); accumulator -= STEP; handleEvents();
+        const input = controls.sample(); lastInput = input; game.step(input, STEP); accumulator -= STEP; handleEvents();
       }
       if (game.paused || ['halftime', 'finished'].includes(game.phase)) { accumulator = 0; break; }
     }
@@ -494,18 +657,25 @@ function frame(now: number): void {
   show($('set-piece-hint'), !!taking);
   if (taking) {
     const names: Record<string, string> = { kickIn: 'Einkick', throwIn: 'Einwurf', corner: 'Ecke', goalKick: 'Abstoß', freeKick: 'Freistoß', penalty: 'Strafstoß' };
-    $('set-piece-hint').textContent = `${names[game.heldRestart!]} · ${keyLabel(settings.keys.shoot)} ${game.heldRestart === 'penalty' ? 'Schießen' : 'Schuss'}${game.heldRestart === 'penalty' ? '' : ` · ${keyLabel(settings.keys.pass)} Pass`}`;
+    const touchActive = useTouchControls(settings.touchMode, coarsePointer.matches || anyCoarsePointer.matches, navigator.maxTouchPoints || 0, window.innerWidth);
+    const commands = touchActive
+      ? game.heldRestart === 'penalty' ? 'Touch: Schuss' : game.heldRestart === 'throwIn' ? 'Touch: Pass' : 'Touch: Schuss oder Pass'
+      : `${keyLabel(settings.keys.shoot)} Schuss${game.heldRestart === 'penalty' ? '' : ` · ${keyLabel(settings.keys.pass)} Pass`}`;
+    $('set-piece-hint').textContent = `${names[game.heldRestart!]} · ${commands}`;
   }
+  if (session) touchControls?.showContext(game.player(game.ball.owner)?.id === game.controlled, taking ? game.heldRestart : null);
   show($('charge-indicator'), !!charge);
   if (charge) {
     $('charge-label').textContent = charge.action === 'shoot' ? 'Schuss' : charge.action === 'through' ? 'Steilpass' : charge.action === 'lob' ? 'Flanke' : 'Pass';
+    const aim = chargeDetails(lastInput.moveX ?? 0, lastInput.moveZ ?? 0, charge.value);
+    $('charge-aim').textContent = `${aim.direction} · ${aim.power} %`;
     $('charge-fill').style.width = `${charge.value * 100}%`;
   }
   if (messageUntil && now > messageUntil) { show($('scene-message'), false); messageUntil = 0; }
   if (stadium && (session || now - lastDraw > 32)) {
     const displayed = session ? game : preview;
     if (displayed) stadium.sync(displayed, Math.min(0.1, (now - (lastDraw || now)) / 1000), !session,
-      session && !game.paused && game.phase === 'playing' ? Math.min(1, accumulator / STEP) : 1);
+      session && !game.paused && game.phase === 'playing' ? Math.min(1, accumulator / STEP) : 1, replayFrame);
     lastDraw = now;
   }
   requestAnimationFrame(frame);

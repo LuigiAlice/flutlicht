@@ -156,6 +156,29 @@ try {
   await client.click('[data-mode="cup"]'); await client.click('#start-button');
   await client.click('#pause-button'); await client.click('#state-actions .secondary-button');
   assert.equal(await client.evaluate<string>("document.querySelector('#start-button span').textContent"), 'Pokal fortsetzen');
+  await client.click('[data-mode="league"]');
+  assert.equal(await client.evaluate<boolean>("!document.querySelector('#league-format-row').classList.contains('hidden')"), true);
+  await client.evaluate("document.querySelector('#home-team').value = '16'; document.querySelector('#home-team').dispatchEvent(new Event('change'))");
+  await client.click('#start-button');
+  assert.deepEqual(await client.evaluate<{ teams: number; rounds: number }>("(() => { const league = JSON.parse(localStorage.getItem('flutlicht.league')); return { teams: league.teamIds.length, rounds: league.rounds.length }; })()"), { teams: 20, rounds: 38 });
+  await client.click('#pause-button'); await client.evaluate("[...document.querySelectorAll('#state-actions button')].find(button => button.textContent === 'Zur Auswahl').click()");
+  await client.click('#league-table-button');
+  assert.equal(await client.evaluate<number>("document.querySelectorAll('#state-content .league-table tbody tr').length"), 20);
+  await client.click('#state-actions button');
+  await client.click('#reset-league');
+  await client.evaluate("document.querySelector('#home-team').value = '0'; document.querySelector('#home-team').dispatchEvent(new Event('change'))");
+  await client.evaluate("document.querySelector('#league-format').value = 'full'; document.querySelector('#league-format').dispatchEvent(new Event('change'))");
+  await client.click('#start-button');
+  assert.deepEqual(await client.evaluate<{ teams: number; rounds: number }>("(() => { const league = JSON.parse(localStorage.getItem('flutlicht.league')); return { teams: league.teamIds.length, rounds: league.rounds.length }; })()"), { teams: 20, rounds: 38 });
+  await client.click('#pause-button'); await client.evaluate("[...document.querySelectorAll('#state-actions button')].find(button => button.textContent === 'Zur Auswahl').click()");
+  await client.click('#reset-league');
+  await client.evaluate("document.querySelector('#home-team').value = '0'; document.querySelector('#home-team').dispatchEvent(new Event('change'))");
+  await client.click('#start-button');
+  assert.deepEqual(await client.evaluate<{ teams: number; rounds: number }>("(() => { const league = JSON.parse(localStorage.getItem('flutlicht.league')); return { teams: league.teamIds.length, rounds: league.rounds.length }; })()"), { teams: 8, rounds: 7 });
+  await client.click('#pause-button'); await client.evaluate("[...document.querySelectorAll('#state-actions button')].find(button => button.textContent === 'Zur Auswahl').click()");
+  await client.click('#league-table-button');
+  assert.equal(await client.evaluate<number>("document.querySelectorAll('#state-content .league-table tbody tr').length"), 8);
+  await client.click('#state-actions button');
   const completed = await client.evaluate<number>(`(async () => {
     const { Match } = await import(new URL('src/simulation.js', document.baseURI).href);
     let finished = 0;
@@ -242,7 +265,7 @@ try {
   await client.click('#state-actions .secondary-button');
   assert.equal(await client.evaluate<boolean>("!document.body.classList.contains('touch-playing')"), true);
   assert.deepEqual(client.errors, [], 'Browserfehler');
-  console.log('Browserprüfung bestanden: Steuerung, Touch in Hoch- und Querformat, Taktik, Wechsel, Pokal und acht simulierte Partien.' + (process.env.SMOKE_SKIP_STRESS === '1' ? '' : ' Dauerlaststart geprüft.'));
+  console.log('Browserprüfung bestanden: Steuerung, Touch in Hoch- und Querformat, Taktik, Wechsel, Pokal, Mini-Liga, 20-Team-Liga und acht simulierte Partien.' + (process.env.SMOKE_SKIP_STRESS === '1' ? '' : ' Dauerlaststart geprüft.'));
 } finally {
   client?.close(); browser?.kill(); server?.kill();
   await delay(500);
