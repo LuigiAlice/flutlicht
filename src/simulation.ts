@@ -99,6 +99,12 @@ export class Match {
     this.kickoff(0);
   }
   direction(team: number): number { return sideDirection(team, this.half); }
+  private inOwnPenaltyArea(p: Player): boolean {
+    const full = Number(this.options.size) === 11;
+    const depth = full ? 16.5 : Math.min(16.5, this.field.length * 0.135);
+    const halfWidth = full ? 20.16 : Math.min(20.16, this.field.goalWidth / 2 + depth * 0.75);
+    return p.x * this.direction(p.team) <= -this.field.length / 2 + depth && Math.abs(p.z) <= halfWidth;
+  }
   createPlayers(): void {
     this.players = [];
     for (let team = 0; team < (this.mode === 'training' ? 1 : 2); team++) {
@@ -294,7 +300,7 @@ export class Match {
     const level = this.options.difficulty;
     const speedFactor = level === 'easy' ? 0.72 : level === 'hard' ? 1 : 0.88;
     let tx = p.baseX, tz = p.baseZ, sprint = false;
-    if (p.keeper) {
+    if (p.keeper && this.inOwnPenaltyArea(p)) {
       const goalX = -dir * (this.field.length / 2 - 0.8);
       tx = goalX + dir * clamp((ball.x - goalX) * dir * 0.12, 0, 2.6);
       tz = clamp(ball.z * 0.55, -this.field.goalWidth / 2 + 0.25, this.field.goalWidth / 2 - 0.25);
@@ -390,6 +396,7 @@ export class Match {
       }
     } else if (action.type === 'shoot') {
       if (!owner && Number(this.options.size) >= 5 && this.ball.y > 0.6 && this.ball.y < 2.2 && distance(p, this.ball) < 1.15) {
+        if (this.isOffsideParticipant(p)) { this.callOffside(p); return; }
         const height = this.ball.y, [x, z] = unit(this.direction(p.team) * this.field.length / 2 - p.x, -p.z);
         this.kickBall(p, x, z, 17, 0, 'shoot'); this.ball.y = height;
       } else this.tackle(p);
@@ -432,6 +439,15 @@ export class Match {
     this.pendingPass = { from: p.id, team: p.team, target: target.id, offside, offsidePlayers };
     if (p.team === 0 && p.id === this.controlled) this.selectPlayer(target.id);
   }
+  private isOffsideParticipant(p: Player): boolean {
+    const pass = this.pendingPass;
+    return !!pass && (pass.offsidePlayers?.includes(p.id) === true || pass.offside && pass.target === p.id);
+  }
+  private callOffside(p: Player): void {
+    const team = 1 - p.team;
+    this.pendingPass = null; this.emit('offside', { team });
+    this.queueRestart('freeKick', team, p.x, p.z);
+  }
   kickBall(p: Player, dx: number, dz: number, speed: number, vy: number, type: 'pass' | 'shoot'): void {
     let [x, z] = unit(dx, dz, this.direction(p.team), 0);
     if (type === 'shoot') {
@@ -461,7 +477,7 @@ export class Match {
     this.setPose(p, slide ? 'slide' : 'tackle');
     if (slide) { p.vx = Math.cos(p.angle) * 6; p.vz = Math.sin(p.angle) * 6; }
     const o = this.player(this.ball.owner);
-    if (!o || o.team === p.team || o.keeper || this.tackleProtection > 0 || distance(p, o) > (slide ? 1.65 : 1.25)) return;
+    if (!o || o.team === p.team || o.keeper && this.inOwnPenaltyArea(o) || this.tackleProtection > 0 || distance(p, o) > (slide ? 1.65 : 1.25)) return;
     const [dx, dz] = unit(o.x - p.x, o.z - p.z);
     const facing = Math.cos(p.angle) * dx + Math.sin(p.angle) * dz;
     if (Number(this.options.size) >= 5 && (facing < (slide ? 0.1 : -0.3) || length(p.vx, p.vz) > 6.4 && facing < 0.55)) {
@@ -556,13 +572,15 @@ export class Match {
   updateBall(dt: number): void {
     const b = this.ball, owner = this.player(b.owner);
     if (owner) {
+      const keeperHolding = owner.keeper && this.inOwnPenaltyArea(owner);
+      if (owner.keeper && !keeperHolding) b.y = BALL_RADIUS;
       const d = distance(owner, b);
       if (this.heldRestart && this.restartSpot) {
         b.x = this.restartSpot.x; b.z = this.restartSpot.z; b.y = this.heldRestart === 'throwIn' ? 1.65 : BALL_RADIUS;
         b.vx = 0; b.vz = 0; b.vy = 0; b.spin = 0; return;
       }
       if (d > 2.5 || b.y > 1.1 && !owner.keeper) b.owner = null;
-      else if (owner.keeper) {
+      else if (keeperHolding) {
         b.x = owner.x + Math.cos(owner.angle) * 0.5; b.z = owner.z + Math.sin(owner.angle) * 0.5;
         b.y = 1.15; b.vx = 0; b.vz = 0; b.vy = 0; b.spin = 0;
         return;
@@ -651,20 +669,22 @@ export class Match {
     const b = this.ball;
     if (b.owner !== null && this.player(b.owner)) return;
     if (b.y > 2.05) return;
-    const nearby = this.active().filter(p => p.touchCooldown <= 0 && (p.keeper || b.y <= 1.75) && distance(p, b) < (p.keeper ? (p.keeperReaction > 0 ? 0.5 : 1.12) : 0.78))
+    const canKeeperHandle = (p: Player): boolean => p.keeper && this.inOwnPenaltyArea(p);
+    const nearby = this.active().filter(p => {
+      const canHandle = canKeeperHandle(p);
+      return p.touchCooldown <= 0 && (canHandle || b.y <= 1.75) && distance(p, b) < (canHandle ? (p.keeperReaction > 0 ? 0.5 : 1.12) : 0.78);
+    })
       .sort((a, c) => distance(a, b) - distance(c, b));
     const p = nearby[0];
     if (!p) return;
-    if (this.pendingPass && (this.pendingPass.offsidePlayers?.includes(p.id) || this.pendingPass.offside && this.pendingPass.target === p.id)) {
-      const team = 1 - p.team; this.pendingPass = null; this.emit('offside', { team });
-      this.queueRestart('freeKick', team, p.x, p.z); return;
-    }
-    if (!p.keeper && b.y > 0.85) {
+    if (this.isOffsideParticipant(p)) { this.callOffside(p); return; }
+    const keeperHolding = canKeeperHandle(p);
+    if (!keeperHolding && b.y > 0.85) {
       b.vx = b.vx * 0.35 + p.vx * 0.35; b.vz = b.vz * 0.35 + p.vz * 0.35;
       b.vy = -1; b.spin = 0; b.lastTouch = p.id; p.touchCooldown = 0.2; this.pendingPass = null; this.emit('touch', { team: p.team }); return;
     }
     const speed = length(b.vx, b.vz);
-    if (p.keeper && speed > 12 && (this.options.difficulty === 'easy' || b.y > 1.35)) {
+    if (keeperHolding && speed > 12 && (this.options.difficulty === 'easy' || b.y > 1.35)) {
       const [dx, dz] = unit(b.x - p.x, b.z - p.z, this.direction(p.team), 0);
       b.vx = dx * speed * 0.55; b.vz = dz * speed * 0.55 + (b.z >= 0 ? 2 : -2);
       b.vy = 1.1; b.spin = 0; b.lastTouch = p.id; p.touchCooldown = 0.35; this.pendingPass = null;
@@ -673,7 +693,7 @@ export class Match {
     const relativeSpeed = length(b.vx - p.vx, b.vz - p.vz);
     const [toBallX, toBallZ] = unit(b.x - p.x, b.z - p.z, Math.cos(p.angle), Math.sin(p.angle));
     const facing = Math.cos(p.angle) * toBallX + Math.sin(p.angle) * toBallZ;
-    if (!p.keeper && relativeSpeed > 19 + facing * 2) {
+    if (!keeperHolding && relativeSpeed > 19 + facing * 2) {
       b.vx = b.vx * 0.48 + p.vx * 0.3; b.vz = b.vz * 0.48 + p.vz * 0.3;
       b.spin = 0; b.lastTouch = p.id; p.touchCooldown = 0.24; this.pendingPass = null;
       this.setPose(p, 'receive'); this.emit('touch', { team: p.team }); return;
@@ -685,11 +705,11 @@ export class Match {
     const previous = b.lastTouch;
     this.heldRestart = null; this.restartSpot = null; this.restartWall.clear();
     this.tackleProtection = 0.22;
-    b.owner = p.id; b.lastTouch = p.id; b.y = p.keeper ? 1.15 : BALL_RADIUS;
-    const retention = p.keeper ? 0 : Math.min(0.16, length(p.vx, p.vz) * 0.025 + 0.035);
+    b.owner = p.id; b.lastTouch = p.id; b.y = keeperHolding ? 1.15 : BALL_RADIUS;
+    const retention = keeperHolding ? 0 : Math.min(0.16, length(p.vx, p.vz) * 0.025 + 0.035);
     b.vx = p.vx * 0.7 + b.vx * retention; b.vz = p.vz * 0.7 + b.vz * retention; b.vy = 0; b.spin = 0;
     p.touchCooldown = 0.13; p.hold = 0; p.decision = 0.55;
-    if (p.keeper) { this.setPose(p, 'save'); this.emit('save', { team: p.team }); }
+    if (keeperHolding) { this.setPose(p, 'save'); this.emit('save', { team: p.team }); }
     else if (previous !== p.id) { this.setPose(p, 'receive'); this.emit('touch', { team: p.team }); }
     if (p.team === 0 && this.controlled >= 0) this.selectPlayer(p.id, true);
   }
@@ -744,10 +764,12 @@ export class Match {
     const r = this.restart;
     if (!r || r.type === 'training') { this.kickoff(0); return; }
     this.applySubstitutions();
-    const candidates = this.active(r.team).filter(p => r.type === 'goalKick' ? p.keeper : !p.keeper);
-    const p = candidates.sort((a, b) => distance(a, r) - distance(b, r))[0];
-    this.phase = 'playing'; this.restart = null;
+    const active = this.active(r.team);
+    const candidates = r.type === 'goalKick' ? active.filter(p => p.keeper) : active.filter(p => !p.keeper);
+    const closest = (players: Player[]): Player | undefined => players.sort((a, b) => distance(a, r) - distance(b, r))[0];
+    const p = closest(candidates) ?? (r.type === 'goalKick' ? closest(active.filter(q => !q.keeper)) : undefined);
     if (!p) return;
+    this.phase = 'playing'; this.restart = null;
     p.x = clamp(r.x - this.direction(r.team) * 0.65, -this.field.length / 2 + 0.3, this.field.length / 2 - 0.3);
     p.z = clamp(r.z, -this.field.width / 2 + 0.3, this.field.width / 2 - 0.3);
     p.angle = this.direction(r.team) > 0 ? 0 : Math.PI;

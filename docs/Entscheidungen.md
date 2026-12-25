@@ -41,3 +41,9 @@ Bei eigenem Ballbesitz übernimmt die Steuerung den Ballführer. Bei einem Pass 
 Ein virtueller Stick und getrennte Aktionstasten liefern dieselben Eingaben wie Tastatur und Gamepad. Mehrere Finger können gleichzeitig laufen und eine Aktion laden. Sprint wird per Tipp umgeschaltet. Die Touch-Ansicht wird auf Geräten mit Touch automatisch aktiviert und lässt sich in den Einstellungen überschreiben. Im Hochformat erhält der Stick einen eigenen Bereich unter dem Spielfeld.
 
 Touch-Gesten verändern die Browser-Skalierung nicht. Die Seite begrenzt den Viewport, erlaubt in Menüs weiterhin Scrollen und unterbindet Pinch-Gesten auch in Safari. Auswahlfelder verwenden auf Touch-Geräten eine Schriftgröße von mindestens 16 Pixeln.
+
+## D11 · Spanische Mannschaften
+
+Die acht LaLiga-Vereine verwenden jeweils 14 ausgewählte Spieler der Saison 2025/26. Die Rückennummern sind spielintern vergeben. Die Vereinsreihenfolge bleibt für gespeicherte Pokale erhalten. Die Rückennummer bestimmt den Namen im jeweiligen Kader, einschließlich der Ersatzspieler 12 bis 14.
+
+Die Auswahl basiert auf der [Vereinsübersicht von LaLiga](https://www.laliga.com/laliga-easports/clubes) und den Kaderlisten der Saison 2025/26 für [FC Barcelona](https://en.wikipedia.org/wiki/2025–26_FC_Barcelona_season), [Real Madrid CF](https://en.wikipedia.org/wiki/2025–26_Real_Madrid_CF_season), [Atlético Madrid](https://en.wikipedia.org/wiki/2025–26_Atlético_Madrid_season), [Real Betis](https://en.wikipedia.org/wiki/2025–26_Real_Betis_season), [Villarreal CF](https://en.wikipedia.org/wiki/2025–26_Villarreal_CF_season), [Athletic Bilbao](https://en.wikipedia.org/wiki/2025–26_Athletic_Bilbao_season), [Real Sociedad](https://en.wikipedia.org/wiki/2025–26_Real_Sociedad_season), [Sevilla FC](https://en.wikipedia.org/wiki/2025–26_Sevilla_FC_season).

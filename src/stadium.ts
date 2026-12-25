@@ -207,8 +207,8 @@ export class Stadium {
       new THREE.MeshBasicMaterial({ color: '#081910', transparent: true, opacity: 0.32, depthWrite: false }), 0, 0.05, 0);
     this.ballShadow.rotation.x = -Math.PI / 2;
   }
-  setField(field: Field): void {
-    const key = [field.length, field.width, field.goalWidth, field.goalHeight].join(':');
+  setField(field: Field, home: Club): void {
+    const key = [home.id, field.length, field.width, field.goalWidth, field.goalHeight].join(':');
     if (this.fieldKey === key) return;
     this.fieldKey = key;
     const geometries = new Set<THREE.BufferGeometry>(), materials = new Set<THREE.Material>();
@@ -248,7 +248,7 @@ export class Stadium {
         flag.castShadow = false;
       }
     }
-    this.makeStands(field);
+    this.makeStands(field, home);
     this.sun.shadow.camera.left = -Math.max(28, l * 1.15); this.sun.shadow.camera.right = Math.max(28, l * 1.15);
     this.sun.shadow.camera.top = Math.max(25, w * 1.4); this.sun.shadow.camera.bottom = -Math.max(25, w * 1.4);
     this.sun.shadow.camera.updateProjectionMatrix();
@@ -282,7 +282,7 @@ export class Stadium {
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
     this.stage.add(new THREE.LineSegments(geo, netMat));
   }
-  makeStands(field: Field): void {
+  makeStands(field: Field, home: Club): void {
     const l = field.length / 2, w = field.width / 2;
     const random = seeded(204);
     const seats: { x: number; y: number; z: number; c: string }[] = [];
@@ -327,8 +327,8 @@ export class Stadium {
     this.makeCity(field);
     box(this.stage, steel, 0, 2.98, -w - 7.5, field.length + 11, 0.12, 0.16);
     for (let x = -l - 4; x <= l + 4; x += 2) rod(this.stage, steel, [x, 2.45, -w - 7.5], [x, 3.15, -w - 7.5], 0.035);
-    const ad = signTexture('FLUTLICHT', 'FOOTBALL  /  STADTPLATZ');
-    const ad2 = signTexture('HAFEN ARENA', 'HEIMSTADION  /  04');
+    const ad = signTexture('FLUTLICHT', 'FÚTBOL  /  ESPAÑA');
+    const ad2 = signTexture(home.stadium.toUpperCase(), home.name.toUpperCase());
     const boardWidth = Math.min(6.8, field.length / 5);
     for (let x = -l + boardWidth / 2; x < l - 0.2; x += boardWidth + 0.18) {
       box(this.stage, dark, x, 0.38, -w - 1.35, boardWidth, 0.72, 0.12);
@@ -444,7 +444,7 @@ export class Stadium {
     this.actors.add(root); return root;
   }
   sync(match: Match, dt: number, preview = false, alpha = 1): void {
-    this.setField(match.field);
+    this.setField(match.field, match.clubs[0]);
     const ids = new Set(match.active().map(p => p.id));
     for (const [id, model] of this.models) if (!ids.has(id)) { this.removeModel(model); this.models.delete(id); }
     for (const p of match.active()) {

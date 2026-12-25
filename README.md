@@ -1,6 +1,6 @@
 # Flutlicht
 
-Ein lokales 3D-Fußballspiel für den Browser mit Trainingsplatz, Schnellspiel und einem Pokal für acht erfundene Vereine. Die Simulation und alle eigenen Werkzeuge sind in TypeScript geschrieben.
+Ein lokales 3D-Fußballspiel für den Browser mit Trainingsplatz, Schnellspiel und einem Pokal für acht [LaLiga-Vereine](https://www.laliga.com/laliga-easports/clubes) mit jeweils 14 ausgewählten Spielern der Saison 2025/26. Rückennummern, Wappen und Trikots sind spielintern gestaltet. Die Simulation und alle eigenen Werkzeuge sind in TypeScript geschrieben.
 
 Die Webfassung wird über [GitHub Pages](https://luigialice.github.io/flutlicht/) bereitgestellt.
 
@@ -30,7 +30,7 @@ Danach [http://127.0.0.1:5173](http://127.0.0.1:5173) öffnen. Für die 3D-Ansic
 
 Die Belegung orientiert sich am Tastaturmodus von FIFA/EA SPORTS FC. Eine vollständige offizielle Tastenliste für FC 26 wurde nicht bestätigt. Pass, Schuss und Flanke können für mehr Kraft gehalten werden. Tastaturbelegung, Passhilfe, Ton und Grafikqualität lassen sich im Menü ändern. Standard-Gamepads werden automatisch erkannt. Einstellungen und Pokalfortschritt bleiben im lokalen Browserspeicher.
 
-Auf Handy und Tablet erscheint während des Spiels automatisch die Touch-Steuerung. Links bewegt der Stick die Figur und zielt. Rechts hältst du die gewünschte Aktion für mehr Kraft und lässt sie zum Ausführen los. Sprint lässt sich antippen. Die Wechseltaste startet einen Lauf oder wechselt die Figur. Querformat bietet mehr Platz. Unter Einstellungen kannst du Touch ein- oder ausschalten. Bei schwacher Grafikleistung hilft die Qualitätsstufe „Niedrig“.
+Auf Handy und Tablet erscheint während des Spiels automatisch die Touch-Steuerung. Links bewegt der Stick die Figur und zielt. Rechts hältst du die gewünschte Aktion für mehr Kraft und lässt sie zum Ausführen los. Sprint lässt sich antippen. Die Wechseltaste startet einen Lauf oder wechselt die Figur. Querformat bietet mehr Platz. Unter Einstellungen kannst du Touch ein- oder ausschalten. Bei schwacher Grafikleistung hilft die Qualitätsstufe „Reduziert“.
 
 Pinch- und Doppeltipp-Zoom sind auf der Seite für Touch-Eingaben deaktiviert. Die Menüs lassen sich weiterhin scrollen.
 

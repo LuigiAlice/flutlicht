@@ -1,5 +1,11 @@
 # Teststand
 
+## Review-Fixes · 25. Dezember 2026
+
+- `npm run verify` bestanden: TypeScript-Prüfung, 48 automatisierte Tests, Build, Ladebudget und Aufgabenregister.
+- Neue Simulationstests prüfen Torwartfang und Zweikampfverhalten am Strafraumrand, Abseits vor einem direkten Kopfball und den Abstoß nach Platzverweis des Torwarts.
+- `npm run test:browser` mit Chrome bestanden. Der Test prüfte Steuerung, Touch in Hoch- und Querformat, Taktik, Wechsel, Pokal, acht simulierte Partien und den Dauerlaststart.
+
 ## 23. Dezember 2026
 
 - `npm run verify` bestand mit strikter TypeScript-Prüfung, 33 automatisierten Tests, Build, Ladebudget und gültigem Aufgabenregister.

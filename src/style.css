@@ -392,3 +392,15 @@ body.touch-playing { overflow: hidden; overscroll-behavior: none; }
 @media (any-pointer: coarse) {
   select, input { font-size: 16px !important; }
 }
+
+#player-name {
+  position: absolute; z-index: 3; left: 50%; transform: translateX(-50%); bottom: 16px;
+  pointer-events: none; white-space: nowrap; padding: 6px 10px; border-radius: 7px;
+  background: #111d24df; color: var(--text); font-size: 13px; font-weight: 700;
+}
+.stadium-frame:has(.set-piece-hint:not(.hidden)) #player-name { display: none; }
+.touch-playing #player-name { bottom: var(--edge-bottom); }
+@media (orientation: portrait), (max-width: 520px) {
+  .touch-playing #player-name { bottom: calc(100% - var(--pitch-height, 52%) + 8px); }
+  #player-name { font-size: 12px; }
+}

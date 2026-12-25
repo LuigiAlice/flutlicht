@@ -1,14 +1,22 @@
 import type { ActionName, Club, Field, Quality, Settings } from './contracts.js';
 
 export const CLUBS: Club[] = [
-  { id: 'hafen', name: 'Hafen 04', short: 'H04', color: '#087f80', trim: '#a8f3d9', dark: '#06494d', city: 'Hafenviertel' },
-  { id: 'rotfels', name: 'Rotfels', short: 'RLF', color: '#ed6358', trim: '#ffe1a1', dark: '#8e3233', city: 'Rotfels' },
-  { id: 'nordstern', name: 'Nordstern', short: 'NST', color: '#4866c7', trim: '#d9e8ff', dark: '#273774', city: 'Nordstadt' },
-  { id: 'waldheim', name: 'Waldheim', short: 'WDH', color: '#54964b', trim: '#e5f1a4', dark: '#335a30', city: 'Waldheim' },
-  { id: 'sonnen', name: 'Sonnenfeld', short: 'SF', color: '#e4a032', trim: '#fff0bd', dark: '#805715', city: 'Sonnenfeld' },
-  { id: 'violett', name: 'Violett 09', short: 'V09', color: '#9058b6', trim: '#efd3ff', dark: '#533070', city: 'Westviertel' },
-  { id: 'silber', name: 'Silberau', short: 'SBA', color: '#a8b7c3', trim: '#f4f8ff', dark: '#515d68', city: 'Silberau' },
-  { id: 'kobalt', name: 'Kobalt SC', short: 'KSC', color: '#315b94', trim: '#b8e3ff', dark: '#243d61', city: 'Kobaltstadt' }
+  { id: 'fc-barcelona', name: 'FC Barcelona', short: 'BAR', color: '#17489c', trim: '#ad174b', dark: '#101e50', city: 'Barcelona', stadium: 'Camp Nou',
+    squad: ['Joan Garcia', 'Jules Koundé', 'Pau Cubarsí', 'Ronald Araújo', 'Alejandro Balde', 'Frenkie de Jong', 'Pedri', 'Dani Olmo', 'Raphinha', 'Robert Lewandowski', 'Lamine Yamal', 'Gavi', 'Fermín López', 'Ferran Torres'] },
+  { id: 'real-madrid', name: 'Real Madrid', short: 'RMA', color: '#fafafa', trim: '#26378e', dark: '#202858', city: 'Madrid', stadium: 'Bernabéu',
+    squad: ['Thibaut Courtois', 'Dani Carvajal', 'Éder Militão', 'Antonio Rüdiger', 'Álvaro Carreras', 'Aurélien Tchouaméni', 'Federico Valverde', 'Jude Bellingham', 'Rodrygo', 'Vinícius Júnior', 'Kylian Mbappé', 'Arda Güler', 'Dean Huijsen', 'Trent Alexander-Arnold'] },
+  { id: 'atletico-de-madrid', name: 'Atlético de Madrid', short: 'ATM', color: '#cc2036', trim: '#ffffff', dark: '#183473', city: 'Madrid', stadium: 'Metropolitano',
+    squad: ['Jan Oblak', 'Nahuel Molina', 'José Giménez', 'Robin Le Normand', 'Matteo Ruggeri', 'Koke', 'Pablo Barrios', 'Álex Baena', 'Giuliano Simeone', 'Antoine Griezmann', 'Julián Álvarez', 'Alexander Sørloth', 'Marcos Llorente', 'Dávid Hancko'] },
+  { id: 'real-betis', name: 'Real Betis', short: 'BET', color: '#008553', trim: '#ffffff', dark: '#054835', city: 'Sevilla', stadium: 'La Cartuja',
+    squad: ['Álvaro Valles', 'Héctor Bellerín', 'Diego Llorente', 'Natan', 'Junior Firpo', 'Marc Roca', 'Pablo Fornals', 'Isco', 'Antony', 'Abde Ezzalzouli', 'Cucho Hernández', 'Marc Bartra', 'Giovani Lo Celso', 'Aitor Ruibal'] },
+  { id: 'villarreal-cf', name: 'Villarreal CF', short: 'VIL', color: '#ffdf12', trim: '#194992', dark: '#112952', city: 'Villarreal', stadium: 'La Cerámica',
+    squad: ['Luiz Júnior', 'Juan Foyth', 'Rafa Marín', 'Renato Veiga', 'Sergi Cardona', 'Dani Parejo', 'Santi Comesaña', 'Pape Gueye', 'Alberto Moleiro', 'Georges Mikautadze', 'Gerard Moreno', 'Nicolas Pépé', 'Ayoze Pérez', 'Santiago Mouriño'] },
+  { id: 'athletic-club', name: 'Athletic Club', short: 'ATH', color: '#db2532', trim: '#ffffff', dark: '#18191b', city: 'Bilbao', stadium: 'San Mamés',
+    squad: ['Unai Simón', 'Andoni Gorosabel', 'Dani Vivian', 'Aymeric Laporte', 'Yuri Berchiche', 'Mikel Jauregizar', 'Iñigo Ruiz de Galarreta', 'Oihan Sancet', 'Iñaki Williams', 'Gorka Guruzeta', 'Nico Williams', 'Álex Berenguer', 'Aitor Paredes', 'Mikel Vesga'] },
+  { id: 'real-sociedad', name: 'Real Sociedad', short: 'RSO', color: '#1973ba', trim: '#ffffff', dark: '#103568', city: 'San Sebastián', stadium: 'Anoeta',
+    squad: ['Álex Remiro', 'Jon Aramburu', 'Igor Zubeldia', 'Jon Martín', 'Aihen Muñoz', 'Jon Gorrotxategi', 'Carlos Soler', 'Brais Méndez', 'Takefusa Kubo', 'Ander Barrenetxea', 'Mikel Oyarzabal', 'Orri Óskarsson', 'Beñat Turrientes', 'Sergio Gómez'] },
+  { id: 'sevilla-fc', name: 'Sevilla FC', short: 'SEV', color: '#f7f7f7', trim: '#ce1733', dark: '#681829', city: 'Sevilla', stadium: 'Ramón Sánchez-Pizjuán',
+    squad: ['Odysseas Vlachodimos', 'José Ángel Carmona', 'César Azpilicueta', 'Kike Salas', 'Gabriel Suazo', 'Nemanja Gudelj', 'Lucien Agoumé', 'Djibril Sow', 'Rubén Vargas', 'Isaac Romero', 'Akor Adams', 'Juanlu Sánchez', 'Alexis Sánchez', 'Chidera Ejuke'] },
 ];
 
 export const FORMATS: Record<number, Field> = {

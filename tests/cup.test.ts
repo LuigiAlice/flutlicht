@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createCup, cupFixture, finishCupFixture, Shootout, loadCup, saveCup } from '../src/cup.js';
-import { readSettings, saveSettings, DEFAULT_KEYS, DEFAULT_SETTINGS } from '../src/data.js';
+import { CLUBS, readSettings, saveSettings, DEFAULT_KEYS, DEFAULT_SETTINGS } from '../src/data.js';
 
 class MemoryStorage implements Storage {
   private values = new Map<string, string>();
@@ -93,5 +93,16 @@ test('Jeder Verein kann den Pokal nach jeder Runde speichern und gewinnen', () =
     assert.equal(cup.finished, true);
     assert.equal(cup.champion, club);
     assert.equal(loadCup(storage), null);
+  }
+});
+
+test('Alle acht Vereine haben eigene Kürzel, Stadien und vollständige Kader', () => {
+  assert.equal(CLUBS.length, 8);
+  for (const key of ['id', 'short', 'name', 'stadium'] as const) {
+    assert.equal(new Set(CLUBS.map(club => club[key])).size, 8);
+  }
+  for (const club of CLUBS) {
+    assert.equal(club.squad.length, 14);
+    assert.equal(new Set(club.squad).size, 14);
   }
 });

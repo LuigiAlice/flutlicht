@@ -11,7 +11,7 @@ export type Phase = 'playing' | 'goal' | 'restart' | 'halftime' | 'finished';
 export type Pose = 'idle' | 'pass' | 'shoot' | 'tackle' | 'slide' | 'save' | 'receive';
 export type RestartType = 'training' | 'kickIn' | 'throwIn' | 'corner' | 'goalKick' | 'freeKick' | 'penalty';
 
-export interface Club { id: string; name: string; short: string; color: string; trim: string; dark: string; city: string }
+export interface Club { id: string; name: string; short: string; color: string; trim: string; dark: string; city: string; stadium: string; squad: string[] }
 export interface Field { count: number; length: number; width: number; goalWidth: number; goalHeight: number; halfSeconds: number; lines: number[] }
 export interface Settings {
   keys: Record<ActionName, string>; sprintToggle: boolean; sound: boolean; effectsVolume: number;

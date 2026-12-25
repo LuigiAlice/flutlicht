@@ -49,8 +49,8 @@ let settingsPause = false;
 const stateDialog = $('state-dialog');
 
 function crest(club: Club): string {
-  const shape = club.id === 'rotfels' ? '<path d="M17 37 26 19l7 10 5-7 10 15Z" fill="var(--trim)"/><path d="m25 40 7-6 7 6" fill="none" stroke="var(--trim)" stroke-width="2"/>' :
-    club.id === 'hafen' ? '<path d="M32 17v25m-9-17 9-6 9 6m-20 8c0 11 8 15 11 16 4-1 12-5 12-16m-12 9c-5 0-8-3-10-6m10 6c5 0 8-3 10-6" fill="none" stroke="var(--trim)" stroke-width="2.7" stroke-linecap="round"/><circle cx="32" cy="17" r="3" fill="var(--trim)"/>' :
+  const shape = club.id === 'real-sociedad' ? '<path d="M17 37 26 19l7 10 5-7 10 15Z" fill="var(--trim)"/><path d="m25 40 7-6 7 6" fill="none" stroke="var(--trim)" stroke-width="2"/>' :
+    club.id === 'athletic-club' ? '<path d="M32 17v25m-9-17 9-6 9 6m-20 8c0 11 8 15 11 16 4-1 12-5 12-16m-12 9c-5 0-8-3-10-6m10 6c5 0 8-3 10-6" fill="none" stroke="var(--trim)" stroke-width="2.7" stroke-linecap="round"/><circle cx="32" cy="17" r="3" fill="var(--trim)"/>' :
     '<path d="m32 16 4 12 13 1-10 8 4 12-11-7-11 7 4-12-10-8 13-1Z" fill="var(--trim)"/>';
   return `<svg viewBox="0 0 64 66" style="--trim:${club.trim}" aria-hidden="true">
     <path d="M32 2 59 10v22c0 14-10 24-27 31C15 56 5 46 5 32V10Z" fill="${club.dark}" stroke="${club.trim}" stroke-width="2"/>
@@ -75,7 +75,7 @@ function updatePreview() {
   }
   stadium?.clearActors();
   const field = FORMATS[config.mode === 'training' ? 3 : config.size];
-  $('stadium-name').textContent = config.mode === 'training' ? 'Trainingsplatz' : config.home === 0 ? 'Hafen Arena' : `${CLUBS[config.home].city} Arena`;
+  $('stadium-name').textContent = config.mode === 'training' ? 'Trainingsplatz' : CLUBS[config.home].stadium;
   $('stadium-detail').innerHTML = `${CLUBS[config.home].city} <span>·</span> ${field.length} × ${field.width} m`;
 }
 function cupOpponent(): number {
@@ -239,7 +239,7 @@ function pauseGame() {
 function showSubstitutions() {
   const players = game.active(0), pending = game.pendingSubstitutions[0];
   const remaining = 3 - game.substitutions[0] - pending.length;
-  const content = `<p class="modal-intro">Noch ${remaining} Wechsel möglich. Vorgemerkte Wechsel erfolgen bei der nächsten Unterbrechung.</p><div class="key-list">${players.map(p => `<div class="key-row"><span>Spieler ${p.shirtNumber} · ${Math.round(p.stamina * 100)} %</span><button type="button" data-sub="${p.id}" ${remaining <= 0 && !pending.includes(p.id) ? 'disabled' : ''}>${pending.includes(p.id) ? 'Stornieren' : 'Vormerken'}</button></div>`).join('')}</div>`;
+  const content = `<p class="modal-intro">Noch ${remaining} Wechsel möglich. Vorgemerkte Wechsel erfolgen bei der nächsten Unterbrechung.</p><div class="key-list">${players.map(p => `<div class="key-row"><span>${p.shirtNumber} · ${game.clubs[0].squad[p.shirtNumber - 1]} · ${Math.round(p.stamina * 100)} %</span><button type="button" data-sub="${p.id}" ${remaining <= 0 && !pending.includes(p.id) ? 'disabled' : ''}>${pending.includes(p.id) ? 'Stornieren' : 'Vormerken'}</button></div>`).join('')}</div>`;
   openState('sub', 'MANNSCHAFT', 'Auswechslung', content, [['Zurück', () => { closeState(); if (game.phase === 'halftime') showHalf(); else pauseGame(); }]]);
   $('state-content').querySelectorAll<HTMLButtonElement>('[data-sub]').forEach(b => b.addEventListener('click', () => {
     const id = Number(b.dataset.sub);
@@ -271,7 +271,7 @@ function startGame() {
   if (!document.body.classList.contains('touch-playing')) $('stadium-frame').scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 function returnToMenu() {
-  closeState(); session = false; controls.setEnabled(false); audio.ambience(false);
+  closeState(); show($('player-name'), false); session = false; controls.setEnabled(false); audio.ambience(false);
   show($('setup-panel')); show($('match-panel'), false); show($('scene-caption')); show($('scene-chip'));
   show($('pause-button'), false); show($('scoreboard'), false); show($('scene-message'), false); show($('charge-indicator'), false); show($('radar'), false);
   $('scene-tag').innerHTML = '<span class="tag-dot"></span> STADIONANSICHT'; updateSetup();
@@ -301,6 +301,9 @@ function updateGamePanel() {
   $('live-teams').textContent = config.mode === 'training' ? game.clubs[0].name : `${game.clubs[0].name} · ${game.clubs[1].name}`;
   const total = game.stats[0].possession + game.stats[1].possession;
   $('live-possession').textContent = total ? `${Math.round(game.stats[0].possession / total * 100)} %` : '—';
+  const player = game.player(game.controlled);
+  $('player-name').textContent = player ? `${player.shirtNumber} · ${game.clubs[0].squad[player.shirtNumber - 1]}` : '';
+  show($('player-name'), !!player && !stress);
   $('live-shots').textContent = String(game.stats[0].shots);
   $('live-passes').textContent = `${game.stats[0].completed} / ${game.stats[0].passes}`;
   $('switch-hint').textContent = keyLabel(settings.keys.switch);

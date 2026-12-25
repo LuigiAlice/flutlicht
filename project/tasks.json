@@ -138,6 +138,19 @@
         "Ladebudget, Rechte, Hostingbedingungen und Wiederherstellung prüfen.",
         "Statische Fassung über einen freigegebenen Link in frischem Browser testen."
       ]
+    },
+    {
+      "id": "T11",
+      "title": "Spanische Vereine und Spielernamen",
+      "status": "done",
+      "dependsOn": [
+        "T01"
+      ],
+      "acceptance": [
+        "Acht echte LaLiga-Vereine mit eigenen Stadien und je 14 Kadernamen verwenden.",
+        "Die Namen im Spiel und bei Auswechslungen anzeigen."
+      ],
+      "evidence": "49 Tests einschließlich Kaderprüfung und Chrome-Smoke-Test mit Pokal und Auswechslungen bestanden."
     }
   ]
 }

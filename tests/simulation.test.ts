@@ -157,6 +157,27 @@ test('Abseits wird beim Pass bestimmt und nur bei Beteiligung gepfiffen', () => 
   assert.equal(match.restart?.type, 'freeKick');
 });
 
+test('Direkter Kopfball prüft Abseits, bevor der Schuss den Passstatus löscht', () => {
+  const match = new Match({ size: 7 });
+  const passer = match.active(0).find(p => !p.keeper)!;
+  const header = match.active(0).at(-1)!;
+  match.active(1).forEach((p, i) => { p.x = 10 + i; p.z = 10; });
+  Object.assign(passer, { x: 4, z: 0 }); Object.assign(header, { x: 18, z: 0 });
+  Object.assign(match.ball, { x: passer.x, z: passer.z, y: BALL_RADIUS, owner: passer.id });
+  match.controlled = passer.id;
+  match.kickPass(passer, header);
+  assert.equal(match.pendingPass?.offside, true);
+
+  Object.assign(match.ball, { x: header.x + 0.4, z: header.z, y: 1.1, owner: null, vx: 0, vz: 0, vy: 0 });
+  match.controlled = header.id;
+  match.handleAction({ type: 'shoot' });
+  assert.equal(match.phase, 'restart');
+  assert.equal(match.restart?.type, 'freeKick');
+  if (match.restart && 'team' in match.restart) assert.equal(match.restart.team, 1);
+  assert.equal(match.stats[0].shots, 0);
+  assert.ok(match.drainEvents().some(e => e.type === 'offside'));
+});
+
 test('Halbzeit, Seitenwechsel, Abpfiff und Pause sind eindeutig', () => {
   const match = new Match();
   match.pause(); match.step(); assert.equal(match.clock, 0);
@@ -209,6 +230,42 @@ test('Torwart hält den Ball und eröffnet das Spiel', () => {
   assert.ok(match.stats[1].passes > 0);
 });
 
+test('Torwart darf nur im eigenen Strafraum fangen und ist außerhalb normal spielbar', () => {
+  const match = new Match({ size: 11 });
+  const keeper = match.active(0).find(p => p.keeper)!;
+  const opponents = match.active(1);
+  Object.assign(keeper, { x: -40, z: 0, touchCooldown: 0 });
+  Object.assign(match.ball, { x: keeper.x + 0.3, z: keeper.z, y: 1.2, vx: 0, vz: 0, vy: 0, owner: null });
+  match.contacts();
+  assert.equal(match.ball.owner, keeper.id);
+  assert.equal(match.ball.y, 1.15);
+
+  Object.assign(keeper, { x: -30, touchCooldown: 0 });
+  Object.assign(match.ball, { x: keeper.x + 0.5, z: keeper.z, y: 1.15, vx: 0, vz: 0, vy: 0, owner: keeper.id });
+  match.updateBall(STEP);
+  assert.equal(match.ball.owner, keeper.id);
+  assert.equal(match.ball.y, BALL_RADIUS);
+
+  const challenger = opponents.find(p => !p.keeper)!;
+  Object.assign(challenger, { x: keeper.x - 1.1, z: keeper.z, angle: 0, tackleCooldown: 0 });
+  match.tackleProtection = 0;
+  match.tackle(challenger);
+  assert.equal(match.ball.owner, challenger.id);
+
+  for (const p of match.active()) if (p.id !== keeper.id) Object.assign(p, { x: 0, z: 30 });
+  Object.assign(match.ball, { x: keeper.x - 0.25, z: keeper.z, y: BALL_RADIUS, vx: 0, vz: 0, vy: 0, owner: null });
+  keeper.touchCooldown = 0;
+  match.contacts();
+  assert.equal(match.ball.owner, keeper.id);
+  assert.equal(match.ball.y, BALL_RADIUS);
+
+  Object.assign(match.ball, { x: keeper.x - 0.25, z: keeper.z, y: 1.2, vx: 0, vz: 0, vy: 0, owner: null });
+  keeper.touchCooldown = 0;
+  match.contacts();
+  assert.equal(match.ball.owner, null);
+  assert.equal(match.ball.vy, -1);
+});
+
 test('Foul im Strafraum führt zu Strafstoß und Karten', () => {
   const match = new Match({ size: 11 });
   const defender = match.active(0).find(p => !p.keeper)!;
@@ -221,6 +278,23 @@ test('Foul im Strafraum führt zu Strafstoß und Karten', () => {
   match.foul(defender, victim);
   assert.equal(defender.sentOff, true);
   assert.equal(match.stats[0].red, 1);
+});
+
+test('Nach Platzverweis des Torwarts übernimmt ein Feldspieler den Abstoß', () => {
+  const match = new Match({ size: 11 });
+  const keeper = match.active(1).find(p => p.keeper)!;
+  const victim = match.active(0).find(p => !p.keeper)!;
+  keeper.cards = 1;
+  match.foul(keeper, victim);
+  assert.equal(keeper.sentOff, true);
+
+  match.queueRestart('goalKick', 1, match.field.length / 2 - 3, 0);
+  match.takeRestart();
+  const taker = match.player(match.ball.owner);
+  assert.equal(match.phase, 'playing');
+  assert.equal(match.restart, null);
+  assert.ok(taker && taker.team === 1 && !taker.keeper);
+  assert.equal(match.heldRestart, 'goalKick');
 });
 
 test('Formation und Ausweichtrikot werden übernommen', () => {
